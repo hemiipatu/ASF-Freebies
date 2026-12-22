@@ -1,0 +1,64 @@
+name: CI Code Quality Check
+
+on:
+  pull_request:
+    branches: [ master ]
+  push:
+    branches: [ master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          # The ArchiSteamFarm submodule (pinned to the targeted ASF release) is needed to build the plugin
+          submodules: true
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          # SDK 11 builds the plugin, its tests and tools/TrimCheck
+          dotnet-version: '11.0.x'
+
+      - name: Check JavaScript Syntax
+        run: |
+          for file in ASFFreebiesPlugin/www/*.js; do
+            node --check "$file"
+            echo "OK $file"
+          done
+
+      - name: Test
+        run: dotnet test ASFFreebiesPlugin.Tests --nologo
+
+      - name: Build, Trim Check and Package
+        # Clean Release build, checks every member the plugin uses exists in ASF's trimmed win-x64 release,
+        # then writes dist/ASFFreebiesPlugin and dist/ASFFreebiesPlugin-<version>-ASF-<asfVersion>.zip
+        run: bash tools/package.sh
+
+      - name: Check Package Contents
+        run: |
+          # The package must hold exactly the plugin, its page and the license files
+          expected=$(printf '%s\n' \
+            ASFFreebiesPlugin.dll LICENSE LICENSES/Apache-2.0.txt THIRD-PARTY-NOTICES.md \
+            www/app.js www/asf-ui-menu.js www/icons.js www/index.html www/style.css www/theme.js www/tooltip.js | sort)
+          actual=$(cd dist/ASFFreebiesPlugin && find . -type f | sed 's|^\./||' | sort)
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::Unexpected package contents"
+            diff <(echo "$expected") <(echo "$actual") || true
+            exit 1
+          fi
+          echo "dist/ASFFreebiesPlugin contains exactly:"
+          echo "$actual"
+
+      - name: Upload Package
+        uses: actions/upload-artifact@v7
+        with:
+          name: ASFFreebiesPlugin
+          path: dist/ASFFreebiesPlugin/
+          if-no-files-found: error

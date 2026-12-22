@@ -1,0 +1,445 @@
+/*
+ * Freebies for ASF: styled as an ASF-ui page.
+ * Part 1 is copied from ASF-ui's compiled CSS (ASF 7.0.0.11, main bundle; the same in 7.0.0.12) so the page looks the same both
+ * inside ASF-ui and on its own. Part 2 is the page's own layout, built only from ASF-ui's tokens.
+ * See docs/design.md for the list of ASF-ui classes and tokens this relies on.
+ *
+ * Part 1 and the tooltip section are copied and adapted from ASF-ui (JustArchiNET/ASF-ui), licensed under the
+ * Apache License 2.0 (LICENSES/Apache-2.0.txt). Modified: extracted from the compiled bundle and reformatted.
+ * See THIRD-PARTY-NOTICES.md.
+ */
+
+/* ===== Part 1: ASF-ui tokens and components (verbatim values) ===== */
+:root {
+	--navigation-width: 15rem;
+	--navigation-height: 3rem;
+	--color-theme: #367fa9;
+	--color-theme-dark: rgb(18.7549459246%, 44.1088543041%, 58.6960344676%);
+	--color-theme-light: rgb(23.5979952519%, 55.4989888332%, 73.8529851402%);
+	--color-text: #fff;
+	--color-text-dark: #111113;
+	--color-text-info: #ff7300;
+	--color-text-secondary: rgb(90%, 90%, 90%);
+	--color-text-disabled: rgb(75%, 75%, 75%);
+	--color-border: rgb(75%, 75%, 75%);
+	--color-background: #ecf0f5;
+	--color-background-modal: #ecf0f5;
+	--color-background-light: #fff;
+	--color-background-dark: #a7a7a7;
+	--color-navigation: #222d32;
+	--color-navigation-dark: rgb(10.9047619048%, 14.4327731092%, 16.0364145658%);
+	--color-button-cancel: #a92616;
+	--color-button-cancel-active: rgb(75.1226773432%, 16.8914895801%, 9.7792834411%);
+	--color-button-default: #222d32;
+	--color-status-online: #57cbde;
+	--color-status-farming: #90ba3c;
+	--color-status-offline: #898989;
+}
+
+.app--dark-mode {
+	--color-background: #111;
+	--color-background-light: #222;
+	--color-background-modal: #2d2d2d;
+	--color-text: #e0e0e0;
+	--color-text-dark: #94999b;
+	--color-text-info: #ffa500;
+	--color-border: rgba(0, 0, 0, .5);
+	--color-text-secondary: rgb(64.9019607843%, 64.9019607843%, 64.9019607843%);
+	--color-text-disabled: #8c8c8c;
+	--color-button-default: #4f5454;
+	color-scheme: dark;
+}
+
+.theme-blue { --color-theme: #367fa9; --color-theme-dark: rgb(18.7549459246%, 44.1088543041%, 58.6960344676%); --color-theme-light: rgb(23.5979952519%, 55.4989888332%, 73.8529851402%); }
+.theme-green { --color-theme: #00a65a; --color-theme-dark: rgb(0%, 55.0980392157%, 29.8724309001%); --color-theme-light: rgb(0%, 75.0980392157%, 40.715804394%); }
+.theme-orange { --color-theme: #D58D18; --color-theme-dark: rgb(74.5420699926%, 49.3447505585%, 8.399106478%); --color-theme-light: rgb(90.1712583768%, 60.6850335071%, 12.7699180938%); }
+.theme-purple { --color-theme: #504d8e; --color-theme-dark: rgb(27.7195809831%, 26.6800966962%, 49.202256245%); --color-theme-light: rgb(35.0255170561%, 33.7120601665%, 62.1702927746%); }
+.theme-red { --color-theme: #a92616; --color-theme-dark: rgb(57.4263422647%, 12.9124319885%, 7.4756185197%); --color-theme-light: rgb(75.1226773432%, 16.8914895801%, 9.7792834411%); --color-button-cancel: rgb(74.5420699926%, 49.3447505585%, 8.399106478%); --color-button-cancel-active: #D58D18; }
+.theme-teal { --color-theme: #359392; --color-theme-dark: rgb(18.1343137255%, 50.2970588235%, 49.9549019608%); --color-theme-light: rgb(23.4343137255%, 64.9970588235%, 64.5549019608%); }
+
+html { font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 16px; height: 100%; }
+
+a { text-decoration: none; color: var(--color-theme); }
+
+.main-container { height: 100%; overflow: auto; padding: 1em; }
+
+.container { background: var(--color-background-light); border-radius: 3px; border-top: 3px solid var(--color-theme); box-shadow: 0 1px 1px rgba(0, 0, 0, .1); margin-bottom: 1em; max-width: 100%; padding: 1em; }
+.container:last-child { margin-bottom: 0; }
+
+.title { position: relative; text-align: center; }
+.subtitle { text-align: center; }
+
+.button { align-items: center; background: var(--color-button-default); border: 0 solid rgba(0, 0, 0, 0); border-radius: .1875em; box-sizing: border-box; color: var(--color-text); cursor: pointer; display: inline-flex; font-family: inherit; font-size: .9375em; justify-content: center; line-height: 1.2; margin: 0; min-height: 2.66667em; outline: none; padding: .5em 1.5em; text-align: center; transition: background .3s; }
+.button:hover, .button.button--active { background: var(--color-theme); }
+.button:disabled { cursor: not-allowed; background: var(--color-button-default); opacity: .6; }
+.button:disabled:hover { background: var(--color-text-disabled); }
+.button--confirm { background: var(--color-theme); }
+.button--confirm:hover, .button--confirm.button--active { background: var(--color-theme-light); }
+.button--cancel { background: var(--color-button-cancel); }
+.button--cancel:hover, .button--cancel.button--active { background: var(--color-button-cancel-active); }
+.button--link { background: rgba(0, 0, 0, 0); color: var(--color-theme); }
+.button--link:hover, .button--link.button--active { background: rgba(0, 0, 0, 0); color: var(--color-theme-light); }
+.button--small { min-height: 1.2em; padding: .25em .5em; }
+
+.button-group { display: inline-flex; }
+.button-group .button { border-radius: 0; border-right: 1px solid rgba(0, 0, 0, .1); margin-right: 0; }
+.button-group .button:first-of-type { border-radius: .1875em 0 0 .1875em; }
+.button-group .button:last-of-type { border-radius: 0 .1875em .1875em 0; border-right: 0; }
+
+.form-item { margin-bottom: 1em; }
+.form-item:last-child { margin-bottom: 0; }
+.form-item__label { display: flex; align-items: center; font-size: .9375em; font-weight: 600; margin-bottom: 4px; }
+.form-item__input { background-color: var(--color-background); border: 1px solid rgba(17, 17, 19, .1); border-radius: .1875em; box-shadow: none; box-sizing: border-box; color: inherit; display: block; font-family: inherit; font-size: .9375em; height: 2.66667em; padding: 0 8px; width: 100%; }
+.form-item__input:focus { outline: var(--color-theme) auto 5px; }
+.form-item__description { color: var(--color-text-dark); font-size: .85em; }
+.form-item__error { color: var(--color-button-cancel); }
+.form-item__confirmation { margin-bottom: 1em; }
+.form-item__buttons { align-items: center; display: flex; flex-wrap: wrap; gap: .5em; }
+
+/* ASF-ui config pages: label | value on one row, description underneath the value */
+.form-item--config { display: grid; grid-column-gap: 1em; grid-template-areas: "label value" ". description"; grid-template-columns: minmax(min-content, var(--label-width, 9em)) 1fr; grid-template-rows: auto auto; }
+.form-item--config > .form-item__label { grid-area: label; height: 2.66667em; margin-bottom: 0; }
+.form-item--config > .form-item__value { grid-area: value; min-width: 0; }
+.form-item--config > .form-item__description { grid-area: description; margin-top: .35em; }
+
+.pull-right { margin-left: auto !important; }
+
+/* ===== Part 2: Freebies layout on ASF-ui tokens ===== */
+* { box-sizing: border-box; }
+
+/* The page colour from the first paint (theme.js has set the theme classes on <html> by then) */
+html { background: var(--color-background); }
+
+body {
+	margin: 0;
+	background: var(--color-background);
+	color: var(--color-text-dark);
+}
+/* Room under the page for the save bar, only while it shows */
+
+/* Browser surfaces in the theme colour: native controls, text selection and the caret */
+html { accent-color: var(--color-theme); caret-color: var(--color-theme); }
+::selection { background: color-mix(in srgb, var(--color-theme) 30%, transparent); }
+
+/* ASF-ui uses light text only on dark surfaces; on its light containers text is --color-text-dark */
+.app--dark-mode body { color: var(--color-text); }
+
+[hidden] { display: none !important; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.container > .subtitle:first-child { margin-top: 0; }
+
+.icon { display: inline-flex; width: 1em; height: 1em; }
+.icon svg { width: 1em; height: 1em; fill: currentColor; }
+/* Space between an icon and its label (labels are text nodes, so space the icon itself) */
+.button > .icon, .chip > .icon, .fb-ghost > .icon, .tab > .icon { margin-right: .45em; }
+
+.fb-header { display: flex; align-items: center; gap: .75em; flex-wrap: wrap; }
+.fb-title { margin: 0; flex: 1; text-align: left; font-size: 1.4em; }
+
+/* The bot's whole library beside the title: a ring, achievements unlocked, games complete */
+.fb-header:has(> .fb-overall:not([hidden])) .fb-title { flex: none; }
+.fb-overall { flex: 1 1 20em; display: flex; align-items: center; gap: 1.1em; margin: -.25em 0 -.25em .25em; padding-left: 1em; border-left: 1px solid rgba(127, 127, 127, .25); }
+.fb-ring { position: relative; flex: none; width: 58px; height: 58px; }
+.fb-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.fb-ring circle { fill: none; stroke: color-mix(in srgb, var(--color-theme) 16%, transparent); stroke-width: 6; }
+.fb-ring .value { stroke: var(--color-theme); stroke-linecap: round; transition: stroke-dasharray .4s ease; }
+/* A round cap would leave a dot at 0% */
+.fb-ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .95em; font-weight: 600; }
+.fb-figure { margin: 0; font-size: .85em; line-height: 1.2; white-space: nowrap; color: var(--color-text-dark); }
+.fb-figure strong { display: block; font-size: 1.76em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fb-figure strong small { font-size: .62em; font-weight: 400; }
+.fb-figure .icon { margin-right: .35em; color: var(--color-theme); font-size: .72em; }
+.app--dark-mode .fb-figure strong { color: var(--color-text); }
+.app--dark-mode .fb-figure strong small { color: var(--color-text-dark); }
+.app--dark-mode .fb-ring .value { stroke: var(--color-theme-light); }
+.app--dark-mode .fb-figure .icon { color: var(--color-theme-light); }
+
+.fb-header__tools { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; }
+.fb-select { width: auto; min-width: 10em; }
+
+.fb-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: .5em; }
+
+.card {
+	contain: layout paint;
+	content-visibility: auto;
+	contain-intrinsic-size: auto 160px;
+	display: flex;
+	flex-direction: column;
+	text-align: left;
+	padding: 0;
+	overflow: hidden;
+	background: var(--color-background);
+	border: 1px solid var(--color-border);
+	border-radius: 2px;
+	color: inherit;
+	font: inherit;
+}
+.card small { display: block; color: var(--color-text-dark); font-weight: 400; }
+.card { position: relative; }
+/* Game art: a neutral tile with the initial, and the picture fading in over it when it loads.
+   If Steam has no picture the tile simply stays. */
+.fb-art {
+	position: relative; display: block; flex: none; overflow: hidden; aspect-ratio: 460 / 215;
+}
+.fb-art__letter {
+	position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+	background: rgba(127, 127, 127, .16); color: var(--color-text-dark);
+	font-style: normal; font-weight: 600; line-height: 1; user-select: none;
+}
+.fb-art img {
+	position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover;
+	opacity: 0; transition: opacity .2s;
+}
+/* Loaded: the art is fully opaque, and the letter goes once the fade is over, so it never shows through */
+.fb-art[data-art="loaded"] img { opacity: 1; }
+.fb-art[data-art="loaded"] .fb-art__letter { visibility: hidden; transition: visibility 0s .2s; }
+.fb-art--card { width: 100%; }
+.fb-art--card .fb-art__letter { font-size: 2.5em; }
+.fb-art--row { width: 92px; border-radius: 2px; }
+.fb-art--row .fb-art__letter { font-size: 1.25em; }
+.fb-progress {
+	position: absolute;
+	top: .4em;
+	right: .4em;
+	padding: .1em .55em;
+	border-radius: 1em;
+	background: rgba(0, 0, 0, .75);
+	color: #fff;
+	font-size: .8em;
+	font-weight: 600;
+	line-height: 1.5;
+}
+
+/* No motion wanted */
+@media (prefers-reduced-motion: reduce) {
+	.fb-art img, .fb-art__letter { transition: none !important; }
+}
+
+/* Tabs: text buttons on one rule, the open one underlined in the theme colour */
+.fb-tabs { display: flex; gap: .25em; margin: 0 -1em; padding: 0 .75em; border-top: 1px solid rgba(127, 127, 127, .2); }
+.tab {
+	display: inline-flex; align-items: center; margin: 0; padding: .8em .75em calc(.8em - 3px);
+	border: 0; border-bottom: 3px solid transparent; background: none; color: inherit;
+	font: inherit; font-size: .9375em; cursor: pointer; transition: color .2s, border-color .2s;
+}
+.tab .icon { margin-right: .45em; opacity: .7; }
+.tab:hover { border-bottom-color: rgba(127, 127, 127, .4); }
+.tab.active { border-bottom-color: var(--color-theme); color: var(--color-theme); font-weight: 600; }
+.tab.active .icon { opacity: 1; }
+.app--dark-mode .tab.active { color: var(--color-theme-light); border-bottom-color: var(--color-theme-light); }
+.tab:focus-visible { outline: 2px solid var(--color-theme); outline-offset: -2px; border-radius: .1875em; }
+.chip.active { background: var(--color-theme); }
+
+.fb-toolbar { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; margin-bottom: 1em; }
+.fb-filter { flex: 1; min-width: 10em; width: auto; height: 2.2em; }
+
+/* Show filter: segmented control */
+.fb-segmented { display: inline-flex; border: 1px solid var(--color-border); border-radius: .1875em; overflow: hidden; }
+/* Count pill: flex-centred so the digits sit in the middle of the pill, not on the text baseline */
+.fb-count { display: inline-flex; align-items: center; justify-content: center; align-self: center; box-sizing: border-box; height: 1.5em; min-width: 1.5em; margin-left: .45em; padding: 0 .45em; border-radius: .75em; font-size: .8em; line-height: 1; font-variant-numeric: tabular-nums; background: rgba(127, 127, 127, .2); }
+.fb-count:empty { display: none; }
+/* On a theme-filled segment or hovered button: solid white pill with theme-coloured digits, readable in every theme */
+.chip.active .fb-count { background: #fff; color: var(--color-theme-dark); font-weight: 600; }
+.fb-ghost:hover:not(:disabled) .fb-count { background: rgba(255, 255, 255, .9); color: var(--color-button-default); }
+.fb-ghost--confirm:hover:not(:disabled) .fb-count { color: var(--color-theme-dark); }
+.fb-segmented .chip {
+	display: inline-flex; align-items: center; height: 2.2em; padding: 0 .9em; margin: 0;
+	border: 0; border-right: 1px solid var(--color-border); background: transparent; color: inherit;
+	font: inherit; font-size: .9375em; cursor: pointer; transition: background .2s, color .2s;
+}
+.fb-segmented .chip:last-child { border-right: 0; }
+.fb-segmented .chip:hover { background: var(--color-background); }
+.fb-segmented .chip.active { background: var(--color-theme); color: #fff; }
+
+.fb-ghost {
+	display: inline-flex; align-items: center; height: 2.2em; padding: 0 .9em; margin: 0;
+	border: 1px solid var(--color-button-default); border-radius: .1875em; background: transparent; color: inherit;
+	font: inherit; font-size: .9375em; cursor: pointer; transition: background .2s, color .2s, border-color .2s;
+}
+.fb-ghost:disabled { opacity: .45; cursor: not-allowed; }
+.fb-ghost:hover:not(:disabled) { background: var(--color-button-default); border-color: var(--color-button-default); color: #fff; }
+.fb-ghost--confirm { border-color: var(--color-theme); color: var(--color-theme); }
+.fb-ghost--confirm:hover:not(:disabled) { background: var(--color-theme); border-color: var(--color-theme); color: #fff; }
+.app--dark-mode .fb-ghost { border-color: var(--color-text-dark); }
+.app--dark-mode .fb-ghost--confirm { border-color: var(--color-theme-light); color: var(--color-theme-light); }
+.fb-segmented .chip:focus-visible, .fb-ghost:focus-visible { outline: 2px solid var(--color-theme); outline-offset: -2px; }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.row {
+	/* Cheap relayout while ASF-ui's navigation animates the frame's width */
+	contain: layout paint;
+	content-visibility: auto;
+	contain-intrinsic-size: auto 64px;
+	display: flex;
+	gap: .75em;
+	align-items: center;
+	padding: .5em .75em;
+	background: var(--color-background);
+	border: 1px solid transparent;
+	border-radius: 2px;
+}
+.row .text { flex: 1; min-width: 0; }
+.row .name, .name { font-weight: 600; }
+.row .meta { font-size: .85em; color: var(--color-text-dark); }
+.muted { color: var(--color-text-dark); }
+li.muted, li.error-text { padding: .5em .75em; }
+
+.state-pill { font-size: .8em; padding: .1em .6em; border-radius: 2px; background: var(--color-status-offline); color: #fff; white-space: nowrap; }
+.state-pill.running { background: var(--color-status-farming); }
+.state-pill.error { background: var(--color-button-cancel); }
+.state-pill.queued { background: var(--color-theme); }
+.fb-note { flex: 1 1 20em; margin: 0; font-size: .9375em; color: var(--color-text-dark); }
+.fb-queue-button { justify-content: center; width: 2.2em; padding: 0; }
+.fb-queue-button > .icon { margin-right: 0; }
+
+/* One checkbox for the whole page, drawn the same in every ASF-ui theme: a square that fills with the theme
+   colour while its tick draws in. Grey border, so it shows on light and dark surfaces alike. */
+input[type="checkbox"] {
+	appearance: none; -webkit-appearance: none;
+	position: relative; flex: none; box-sizing: border-box;
+	width: 1.15em; height: 1.15em; margin: 0;
+	border: 2px solid rgba(127, 127, 127, .65); border-radius: .1875em;
+	background: var(--color-background-light); color: #fff;
+	cursor: pointer; vertical-align: middle;
+	transition: background-color .25s cubic-bezier(.2, 0, 0, 1), border-color .25s cubic-bezier(.2, 0, 0, 1);
+}
+input[type="checkbox"]::after {
+	content: ""; position: absolute; box-sizing: border-box;
+	left: 32%; top: 10%; width: 34%; height: 62%;
+	border: solid currentColor; border-width: 0 2px 2px 0;
+	transform: rotate(45deg) scale(0); opacity: 0;
+	transition: transform .25s cubic-bezier(.2, 0, 0, 1), opacity .25s cubic-bezier(.2, 0, 0, 1);
+}
+input[type="checkbox"]:checked { background: var(--color-theme); border-color: var(--color-theme); }
+input[type="checkbox"]:checked::after { transform: rotate(45deg) scale(1); opacity: 1; }
+input[type="checkbox"]:hover:not(:disabled) { border-color: var(--color-theme); }
+input[type="checkbox"]:focus-visible { outline: 2px solid var(--color-theme); outline-offset: 2px; }
+input[type="checkbox"]:disabled { cursor: not-allowed; opacity: .6; }
+
+/* Numbers sit in the middle of their box. The left padding matches the spin buttons on the right,
+   so the value is centred in the whole box, not just in the space beside the arrows. */
+input[type="number"] { text-align: center; padding-left: calc(8px + 1em); }
+.error-text { color: var(--color-button-cancel); }
+
+dialog {
+	border: 0;
+	border-top: 3px solid var(--color-theme);
+	border-radius: 3px;
+	background: var(--color-background-light);
+	color: inherit;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, .1);
+	max-width: min(420px, calc(100vw - 32px));
+	padding: 1em;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+.fb-dialog-buttons { justify-content: flex-end; margin-top: 1em; }
+
+/* Tooltip: ASF-ui's v-tooltip rules (verbatim) */
+.tooltip { display: block !important; max-width: 100%; font-size: .8em; z-index: 10000 !important; pointer-events: none; }
+.tooltip .tooltip-inner { background: var(--color-navigation); color: #fff; border-radius: 4px; padding: .25em .75em; }
+.tooltip .tooltip-arrow { width: 0; height: 0; border-style: solid; position: absolute; margin: 5px; border-color: var(--color-navigation); z-index: 1; }
+.tooltip[x-placement^=top] .tooltip-arrow { border-width: 5px 5px 0 5px; border-left-color: rgba(0, 0, 0, 0) !important; border-right-color: rgba(0, 0, 0, 0) !important; border-bottom-color: rgba(0, 0, 0, 0) !important; bottom: -5px; left: calc(50% - 5px); margin-top: 0; margin-bottom: 0; }
+.tooltip[x-placement^=bottom] .tooltip-arrow { border-width: 0 5px 5px 5px; border-left-color: rgba(0, 0, 0, 0) !important; border-right-color: rgba(0, 0, 0, 0) !important; border-top-color: rgba(0, 0, 0, 0) !important; top: -5px; left: calc(50% - 5px); margin-top: 0; margin-bottom: 0; }
+.app--dark-mode .tooltip .tooltip-inner { color: var(--color-text); }
+
+/* Notification like ASF-ui's (vue-snotify, simple theme) */
+.fb-toast {
+	position: fixed;
+	right: 1em;
+	bottom: 5em;
+	max-width: min(380px, calc(100vw - 2em));
+	padding: .75em 1em;
+	border-radius: 3px;
+	border-left: 4px solid var(--color-status-farming);
+	background: var(--color-navigation);
+	color: #fff;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+	z-index: 10;
+}
+.fb-toast.error { border-left-color: var(--color-button-cancel); }
+
+.version { text-align: center; font-size: .8em; color: var(--color-text-dark); margin: 1.5em 0 .5em; }
+.version.warning { color: var(--color-button-cancel); font-weight: 600; }
+
+/* Inside ASF-ui: its own header, menu and footer are around us */
+body.embedded #home-asf { display: none; }
+body.embedded .main-container { padding-top: 1em; }
+
+/* ASF-ui's breakpoints */
+@media screen and (max-width: 530px) {
+	.fb-label { display: none; }
+	/* Header tools on one full-width line: the bot list takes what the buttons leave */
+	.fb-header__tools { flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; }
+	.fb-header__tools .fb-select { flex: 1 1 0; width: 0; min-width: 0; }
+	#home-asf { padding-left: .75em; padding-right: .75em; }
+	/* The figures on their own line under them */
+	.fb-overall { order: 1; flex-basis: 100%; justify-content: space-between; gap: .75em; margin: .1em 0 0; padding: .85em 0 0; border-left: 0; border-top: 1px solid rgba(127, 127, 127, .25); }
+	.fb-figure { font-size: .8em; }
+	/* Long names break rather than run past the edge */
+	.row .meta { overflow-wrap: anywhere; }
+	/* Tabs and the Show filter share the width instead of running past the edge */
+	.fb-tabs { gap: 0; padding: 0; }
+	.fb-tabs .tab { flex: 1 1 auto; min-width: 0; justify-content: center; padding-left: .5em; padding-right: .5em; }
+	.fb-segmented { display: flex; width: 100%; }
+	.fb-segmented .chip { flex: 1 1 auto; min-width: 0; justify-content: center; }
+}
+
+@media screen and (max-width: 400px) {
+	.main-container { padding: .5em; }
+	.fb-overall { gap: .5em; }
+	.fb-ring { width: 48px; height: 48px; }
+	.fb-ring b { font-size: .85em; }
+	.fb-figure { font-size: .72em; }
+	.fb-tabs .tab, .fb-segmented .chip { font-size: .9em; padding-left: .35em; padding-right: .35em; }
+}
+
+/* After the rules above, so it wins over their transitions */
+@media (prefers-reduced-motion: reduce) {
+	input[type="checkbox"], input[type="checkbox"]::after, .tab, .fb-ring .value { transition: none; }
+}
+
+/* ===== Freebies ===== */
+[hidden] { display: none !important; }
+.fb-head { padding-bottom: 0; }
+.fb-head .fb-header { padding: 0 0 1em; }
+.fb-problem { border-top-color: var(--color-text-info); margin-top: 0; }
+.fb-add { display: flex; flex: 1; gap: .5em; min-width: min(100%, 18em); }
+.fb-add .fb-filter { min-width: 0; }
+.card .fb-text { flex: 1; padding: .4em .6em; font-size: .9375em; }
+.fb-name { color: inherit; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+a.fb-name:hover { text-decoration: underline; }
+a.fb-name:focus-visible { outline: 2px solid var(--color-theme); outline-offset: 2px; border-radius: 2px; }
+.fb-old { text-decoration: line-through; }
+.fb-foot { display: flex; align-items: center; justify-content: space-between; gap: .5em; min-height: 2.2em; padding: 0 .6em .6em; }
+.card .fb-ghost { height: 1.9em; padding: 0 .7em; font-size: .85em; white-space: nowrap; }
+a.fb-ghost { text-decoration: none; }
+.fb-keys-title { margin: 1.5em 0 .25em; text-align: left; }
+.fb-note a { color: inherit; }
+#keys .fb-note { margin-bottom: .75em; }
+.fb-group { display: flex; align-items: baseline; justify-content: space-between; gap: .75em; padding: 1em .75em .35em; color: var(--color-text-dark); }
+#history .fb-group:first-child { padding-top: 0; }
+.fb-group h3 { margin: 0; font-size: 1em; font-weight: 600; }
+.fb-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 1.5em; align-items: start; }
+.fb-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.fb-fieldset:disabled { opacity: .55; }
+.fb-fieldset .subtitle { margin: 1.4em 0 .5em; text-align: left; }
+.fb-fieldset .subtitle small { font-weight: 400; color: var(--color-text-dark); }
+.fb-setting { display: flex; gap: .75em; align-items: center; min-height: 2.9em; padding: .6em .75em; background: var(--color-background); border-radius: 2px; cursor: pointer; }
+.fb-setting > span { flex: 1; min-width: 0; }
+.fb-setting small { display: block; color: var(--color-text-dark); font-size: .85em; }
+.fb-setting .form-item__input { flex: none; width: 6em; text-align: center; background: var(--color-background-light); }
+#own-box { margin-bottom: .25em; }
+.version + .version { margin-top: 0; overflow-wrap: anywhere; }
+
+@media screen and (max-width: 530px) {
+	.fb-segmented { flex-basis: 100%; }
+	.fb-grid { grid-template-columns: 1fr 1fr; }
+	.fb-foot { flex-wrap: wrap; }
+	.fb-tabs .tab > .icon { display: none; }
+	/* Queue and history rows: art and text on the first line, buttons and status under them */
+	.row { flex-wrap: wrap; row-gap: .5em; }
+	.row > .text { flex: 1 1 calc(100% - 92px - .75em); }
+	.row > .text + * { margin-left: auto; }
+}

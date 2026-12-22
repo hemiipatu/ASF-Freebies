@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" class="theme-blue">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>ASF | Freebies</title>
+	<!-- Same web font as ASF-ui -->
+	<link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600" rel="stylesheet">
+	<link rel="stylesheet" href="style.css?v=7.1.0.0">
+	<!-- Before <body>: applies ASF-ui's theme and dark mode before the first paint -->
+	<script src="theme.js?v=7.1.0.0"></script>
+	<script src="icons.js?v=7.1.0.0"></script>
+	<script src="tooltip.js?v=7.1.0.0"></script>
+</head>
+<body>
+	<main class="main-container">
+		<!-- Page header, like an ASF-ui page title + toolbar, with the tabs along its bottom edge -->
+		<div class="container fb-head">
+			<div class="fb-header">
+				<h2 class="title fb-title">Freebies</h2>
+				<div id="overall" class="fb-overall" hidden>
+					<div class="fb-ring" aria-hidden="true">
+						<svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="26"/><circle id="ring" class="value" cx="29" cy="29" r="26" pathLength="100"/></svg>
+						<b id="used-percent"></b>
+					</div>
+					<p class="fb-figure" title="Steam allows about 30 claims in 90 minutes for each account"><strong><span id="used"></span> <small>of <span id="limit"></span></small></strong> claims this window</p>
+					<p class="fb-figure"><strong><span class="icon" data-icon="gift"></span><span id="kept"></span> <small id="worth"></small></strong> kept for good</p>
+				</div>
+				<div class="fb-header__tools">
+					<label class="sr" for="bot">Bot</label>
+					<select id="bot" class="form-item__input fb-select" title="Bot"></select>
+					<div class="button-group">
+						<button id="check" class="button" type="button" title="Look for new offers now"><span class="icon" data-icon="rotate-right"></span><span class="fb-label">Check now</span></button>
+					</div>
+					<a id="home-asf" class="button button--link" href="/" title="Back to ASF's web interface">ASF</a>
+				</div>
+			</div>
+			<div class="fb-tabs" role="tablist" aria-label="Freebies">
+				<button type="button" role="tab" id="tabbtn-now" aria-controls="tab-now" aria-selected="true" class="tab active" data-tab="now"><span class="icon" data-icon="gift"></span>Free now</button>
+				<button type="button" role="tab" id="tabbtn-queue" aria-controls="tab-queue" aria-selected="false" tabindex="-1" class="tab" data-tab="queue"><span class="icon" data-icon="clock"></span>Queue<span id="n-queue" class="fb-count"></span></button>
+				<button type="button" role="tab" id="tabbtn-history" aria-controls="tab-history" aria-selected="false" tabindex="-1" class="tab" data-tab="history"><span class="icon" data-icon="circle-check"></span>History</button>
+				<button type="button" role="tab" id="tabbtn-rules" aria-controls="tab-rules" aria-selected="false" tabindex="-1" class="tab" data-tab="rules"><span class="icon" data-icon="pen-to-square"></span>Rules</button>
+			</div>
+		</div>
+
+		<p id="problem" class="container fb-problem" role="status" hidden></p>
+
+		<section id="tab-now" class="container" role="tabpanel" aria-labelledby="tabbtn-now">
+			<div class="fb-toolbar">
+				<div class="fb-segmented" role="group" aria-label="Show">
+					<button type="button" class="chip active" data-show="wanted" aria-pressed="true">Matches rules<span class="fb-count"></span></button>
+					<button type="button" class="chip" data-show="skipped" aria-pressed="false">Skipped<span class="fb-count"></span></button>
+					<button type="button" class="chip" data-show="all" aria-pressed="false">All<span class="fb-count"></span></button>
+				</div>
+				<form id="add-form" class="fb-add">
+					<input id="add" class="form-item__input fb-filter" type="text" aria-label="Add by AppID, sub/ID or store link" placeholder="Add an AppID, sub/ID or store link" autocomplete="off">
+					<button type="submit" class="fb-ghost fb-ghost--confirm"><span class="icon" data-icon="plus"></span>Add</button>
+				</form>
+			</div>
+			<p id="offers-empty" class="muted" hidden></p>
+			<div id="offers" class="fb-grid"></div>
+			<div id="keys" hidden>
+				<h3 class="subtitle fb-keys-title">Steam keys on other sites</h3>
+				<p class="fb-note">You claim these yourself. List by <a href="https://www.gamerpower.com/" target="_blank" rel="noopener noreferrer">GamerPower</a>.</p>
+				<ul id="keys-list" class="list"></ul>
+			</div>
+		</section>
+
+		<section id="tab-queue" class="container" role="tabpanel" aria-labelledby="tabbtn-queue" hidden>
+			<p class="fb-note">Offers that end soonest go first.</p>
+			<div id="queue"></div>
+		</section>
+
+		<section id="tab-history" class="container" role="tabpanel" aria-labelledby="tabbtn-history" hidden>
+			<div id="history"></div>
+		</section>
+
+		<section id="tab-rules" class="container" role="tabpanel" aria-labelledby="tabbtn-rules" hidden>
+			<p id="rules-scope" class="fb-note"></p>
+			<div class="list" id="own-box" hidden>
+				<label class="fb-setting"><input id="own" type="checkbox"><span><span id="own-label"></span><small>Off: it follows the rules for all bots</small></span></label>
+			</div>
+			<div class="fb-columns">
+				<fieldset class="fb-fieldset" data-rules>
+					<h3 class="subtitle">What to claim</h3>
+					<div class="list">
+						<label class="fb-setting"><input type="checkbox" data-rule="Enabled"><span>Claim automatically<small>Off: only what you claim or add yourself</small></span></label>
+						<label class="fb-setting"><input type="checkbox" data-rule="Games"><span>Paid games, free to keep<small>Normally cost money, free for a limited time</small></span></label>
+						<label class="fb-setting"><input type="checkbox" data-rule="Dlc"><span>DLC, free to keep<small>Only when the bot owns the base game</small></span></label>
+						<label class="fb-setting"><input type="checkbox" data-rule="AlwaysFree"><span>Always-free games and DLC<small>They don't end, so there is no hurry</small></span></label>
+						<label class="fb-setting"><input type="checkbox" data-rule="Demos"><span>Demos<small>Steam sometimes removes these again</small></span></label>
+						<label class="fb-setting"><input type="checkbox" data-rule="Playtests"><span>Playtests<small>One bot at most, as places can be limited</small></span></label>
+					</div>
+					<h3 class="subtitle">Leave out</h3>
+					<div class="list">
+						<label class="fb-setting"><input type="checkbox" data-rule="SkipAdult"><span>Adult-only content</span></label>
+						<label class="fb-setting"><input type="checkbox" data-rule="SkipStoreIgnored"><span>Tags and games ignored on the Steam store<small>Read from each account's own store settings</small></span></label>
+						<label class="fb-setting"><span>Lowest review score<small>Percent positive, 0 for any</small></span><input class="form-item__input" type="number" min="0" max="100" step="1" inputmode="numeric" data-rule="MinReview"></label>
+					</div>
+				</fieldset>
+				<div>
+					<div class="fb-fieldset">
+						<h3 class="subtitle">Where to look <small>for all bots</small></h3>
+						<div class="list">
+							<label class="fb-setting"><input type="checkbox" data-source="Store"><span>Steam store<small>Everything at 100% off</small></span></label>
+							<label class="fb-setting"><input type="checkbox" data-source="Feed"><span>Steam change feed<small>New free packages as Steam publishes them</small></span></label>
+							<label class="fb-setting"><input type="checkbox" data-source="Community"><span>Community list (ASFinfo)<small>Free games found by other players</small></span></label>
+							<label class="fb-setting"><input type="checkbox" data-source="Keys"><span>Steam keys on other sites (GamerPower)<small>Shown as links; you claim the key yourself</small></span></label>
+							<label class="fb-setting"><span>Minutes between checks<small>10 at least</small></span><input class="form-item__input" type="number" min="10" max="1440" step="1" inputmode="numeric" data-source="CheckMinutes"></label>
+							<label class="fb-setting"><span>Store country<small>Two letters, for prices and offers</small></span><input class="form-item__input" type="text" maxlength="2" pattern="[A-Za-z]{2}" autocomplete="off" spellcheck="false" data-source="Country"></label>
+						</div>
+					</div>
+					<fieldset class="fb-fieldset" data-rules>
+						<h3 class="subtitle">Pace</h3>
+						<div class="list">
+							<label class="fb-setting"><span>Claims per 90 minutes<small>Steam allows about 30</small></span><input class="form-item__input" type="number" min="1" max="30" step="1" inputmode="numeric" data-rule="Limit"></label>
+							<label class="fb-setting"><input type="checkbox" data-rule="WaitWhilePlaying"><span>Wait while the account is in use<small>Claiming can freeze a game being played</small></span></label>
+							<label class="fb-setting"><input type="checkbox" data-rule="WaitWhileFarming"><span>Wait while ASF farms cards<small>Each claim makes ASF start farming again</small></span></label>
+						</div>
+						<h3 class="subtitle">Messages</h3>
+						<div class="list">
+							<label class="fb-setting"><input type="checkbox" data-rule="Notify"><span>Tell me when something is claimed<small id="notify-note">Sent over Steam chat to SteamOwnerID in ASF's config</small></span></label>
+						</div>
+					</fieldset>
+				</div>
+			</div>
+		</section>
+
+		<p id="checked" class="version"></p>
+		<p id="version" class="version"></p>
+	</main>
+
+	<dialog id="password-dialog" aria-labelledby="password-title">
+		<form method="dialog">
+			<h3 id="password-title" class="subtitle">IPC password</h3>
+			<p></p>
+			<label class="sr" for="password">IPC password</label>
+			<input id="password" class="form-item__input" type="password" autocomplete="current-password">
+			<div class="form-item__buttons fb-dialog-buttons">
+				<button value="cancel" type="submit" class="button">Cancel</button>
+				<button value="ok" type="submit" class="button button--confirm">Sign in</button>
+			</div>
+		</form>
+	</dialog>
+
+	<div id="toast" class="fb-toast" role="status" aria-live="polite" hidden></div>
+
+	<script src="app.js?v=7.1.0.0"></script>
+</body>
+</html>
