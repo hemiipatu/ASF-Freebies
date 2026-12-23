@@ -30,6 +30,7 @@ More screenshots, including dark mode, phones and skipped offers, are in the [Ga
 3. **Stays under Steam's limit** of about 30 claims in 90 minutes, takes the offers that end soonest first, and waits while you play on the account
 4. **Says why**: every skipped or failed offer has a plain reason, and **Claim anyway** overrides the rules
 5. **Adds chat and console commands** (`freelist`, `freeclaim`, `freeadd` and more), with Tab completion in ASF-ui
+6. **Fits ASF's side menu**: one group is open at a time, and the statistics always stay in view. **UI Config** can open ASF on Freebies (**Default page**) and list it inside the **Plugins** entry (**Plugin pages**)
 
 ## ⚙️ Requirements
 
@@ -47,7 +48,7 @@ For detailed platform-specific installation steps, see the [Installation Guide](
    [latest release](https://github.com/hemiipatu/ASF-Freebies/releases/latest), or [build it](#%EF%B8%8F-building).
 2. **Stop ASF.**
 3. **Extract the zip into `plugins\ASFFreebiesPlugin\`** in ASF's folder.
-4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.0 loaded`.
+4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.5 loaded`.
 5. **Open ASF's web interface** (`http://localhost:1242/`), press **Ctrl+F5** once, and choose **Freebies** in the side menu.
 
 > ⚠️ Claiming starts by itself about half a minute after ASF does, for giveaways of paid games and DLC. To look around
@@ -79,6 +80,9 @@ All commands but `freehelp` need **Master** access. Without `[Bots]` a command a
 | `freeadd [Bots] <IDs>` | Adds free games by AppID, `sub/ID` or store link |
 | `freeskip [Bots] <IDs>` | Leaves listed offers out |
 | `freehistory [Bots] [Count]` | What was claimed, latest first |
+| `freecollections [Bots]` | The library's collections, and how many games each has |
+| `freecollect [Bots] <AppIDs>` | Adds games you already have to the collections named in **Rules** |
+| `freerepair [Bots]` | Repairs collections saved by version 7.1.0.1, which the Steam app can't read |
 | `freecheck` | Looks for new offers now |
 
 IDs are separated by commas: `freeclaim Alpha 440,sub/12345`.
@@ -116,7 +120,7 @@ ASF-Freebies/
 │   ├── Engine.cs                       (Checks sources and works through each bot's queue)
 │   └── FreebiesPlugin*.cs              (ASF entry points, commands and updates)
 ├── ASFFreebiesPlugin.Tests/            (Tests for Core, the menu and updates)
-├── docs/                               (Installation guide, gallery and screenshots)
+├── docs/                               (Installation guide, gallery, design notes and screenshots)
 ├── LICENSES/                           (Licence texts of third-party work)
 ├── tools/                              (Packaging, trim check and screenshots)
 ├── CONTRIBUTING.md
@@ -177,6 +181,9 @@ first start, create that file; anything left out keeps its default:
 | `Rules.WaitWhilePlaying` | `true` | Wait while the account is in use |
 | `Rules.WaitWhileFarming` | `false` | Wait while ASF farms cards |
 | `Rules.Notify` | `true` | Message `SteamOwnerID` (in ASF's config) about claims |
+| `Rules.Collect` | `false` | Add claimed games to a collection in the Steam library |
+| `Rules.CollectionName` | `Freebies` | That collection's name; it is made if there is none |
+| `Rules.AchievementsCollection` | empty | A second collection, for claimed games that have achievements |
 | `Sources.Store`, `Feed`, `Community` | `true` | Where to look |
 | `Sources.Keys` | `false` | Show GamerPower's key giveaways |
 | `Sources.CheckMinutes` | `30` | Minutes between checks, 10 at least |
@@ -214,6 +221,8 @@ first start, create that file; anything left out keeps its default:
 - The page and its API are behind ASF's own IPC password. Set one if ASF's web interface can be reached from other devices
 - The plugin only asks Steam for free licences; it has no code that buys anything
 - Rules, history and the queue stay in the plugin's `data` folder. No account data is sent to the community list or GamerPower
+- Collections are saved through a Steam service that Valve doesn't document. The plugin only adds games to the one you name, never
+  to a dynamic one, and first keeps a copy of it in `data/collections`
 - Steam publishes no rule about claiming free licences automatically. Use it at your own risk, as with ASF itself
 
 To report a vulnerability privately, see the [Security Policy](SECURITY.md).
@@ -268,6 +277,7 @@ tools/screenshots/take.sh
 | `.github/dependabot.yml` | Weekly GitHub Actions updates | All |
 | `docs/INSTALLATION_GUIDE.md` | Installation instructions | All |
 | `docs/GALLERY.md` | Screenshots of every part of the project | All |
+| `docs/design.md` | What the plugin relies on in ASF, ASF-ui and Steam | All |
 | `CONTRIBUTING.md` | Commit message and release conventions | All |
 | `SECURITY.md` | How to report a vulnerability privately | All |
 | `THIRD-PARTY-NOTICES.md` | Third-party work and services | All |

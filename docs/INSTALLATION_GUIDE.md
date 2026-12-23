@@ -43,7 +43,7 @@ Download the latest release from the
 [releases page](https://github.com/hemiipatu/ASF-Freebies/releases/latest), or build it yourself (see
 [Building from Source](#️-building-from-source)).
 
-The zip's name ends in the ASF version it was built for, such as `ASFFreebiesPlugin-7.1.0.0-ASF-7.0.0.12.zip`.
+The zip's name ends in the ASF version it was built for, such as `ASFFreebiesPlugin-7.1.0.5-ASF-7.0.0.12.zip`.
 
 ### Step 2: Extract It
 
@@ -96,7 +96,7 @@ Copy `dist/ASFFreebiesPlugin` into ASF's `plugins` folder.
 
 ### Check 1: It Loads
 
-ASF's log shows `FreebiesPlugin 7.1.0.0 loaded` and `added a Freebies link to ASF-ui's menu` (with `next to SAM` when ASF-SAM
+ASF's log shows `FreebiesPlugin 7.1.0.5 loaded` and `added a Freebies link to ASF-ui's menu` (with `next to SAM` when ASF-SAM
 is installed too).
 
 ### Check 2: It Finds Offers
