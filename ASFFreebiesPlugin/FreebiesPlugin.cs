@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Composition;
 using System.IO;
@@ -15,7 +16,7 @@ namespace ASFFreebiesPlugin;
 
 /// <summary>Finds free-to-keep games and DLC on Steam and claims them for ASF's bots.</summary>
 [Export(typeof(IPlugin))]
-internal sealed partial class FreebiesPlugin : IASF, IBotCommand, IGitHubPluginUpdates, ISteamPICSChanges, IWebInterface {
+internal sealed partial class FreebiesPlugin : IASF, IBotCommand, IBotSteamClient, IGitHubPluginUpdates, ISteamPICSChanges, IWebInterface {
 	[JsonInclude]
 	public string Name => nameof(FreebiesPlugin);
 
@@ -28,6 +29,8 @@ internal sealed partial class FreebiesPlugin : IASF, IBotCommand, IGitHubPluginU
 
 	[JsonInclude]
 	public Version Version => typeof(FreebiesPlugin).Assembly.GetName().Version ?? throw new InvalidOperationException(nameof(Version));
+
+	private static readonly ConcurrentDictionary<string, SteamService> Services = new(StringComparer.OrdinalIgnoreCase);
 
 	private static string PluginDirectory => Path.GetDirectoryName(typeof(FreebiesPlugin).Assembly.Location) ?? "";
 
@@ -44,6 +47,20 @@ internal sealed partial class FreebiesPlugin : IASF, IBotCommand, IGitHubPluginU
 
 		return Task.CompletedTask;
 	}
+
+	internal static SteamService? ServiceOf(Bot bot) => Services.TryGetValue(bot.BotName, out SteamService? service) ? service : null;
+
+	/// <summary>Gives each bot's connection to Steam the handler that reads library collections.</summary>
+	public Task<IReadOnlyCollection<ClientMsgHandler>?> OnBotSteamHandlersInit(Bot bot, CancellationToken cancellationToken = default) {
+		ArgumentNullException.ThrowIfNull(bot);
+
+		SteamService service = new();
+		Services[bot.BotName] = service;
+
+		return Task.FromResult<IReadOnlyCollection<ClientMsgHandler>?>([service]);
+	}
+
+	public Task OnBotSteamCallbacksInit(Bot bot, CallbackManager callbackManager, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
 	public Task<uint> GetPreferredChangeNumberToStartFrom(CancellationToken cancellationToken = default) => Task.FromResult(Engine.ChangeNumber);
 

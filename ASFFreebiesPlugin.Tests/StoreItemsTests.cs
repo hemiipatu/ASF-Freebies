@@ -113,4 +113,18 @@ public sealed class StoreItemsTests {
 		StringAssert.Contains(request, "\"ids\":[{\"appid\":1},{\"appid\":2},{\"packageid\":3}]");
 		StringAssert.Contains(request, "\"country_code\":\"GB\"");
 	}
+
+	[TestMethod]
+	[DataRow("""{"item_type":0,"id":5,"success":1,"categories":{"feature_categoryids":[23,22]}}""", true)]
+	[DataRow("""{"item_type":0,"id":5,"success":1,"categories":{"feature_categoryids":[23]}}""", false)]
+	[DataRow("""{"item_type":0,"id":5,"success":1,"categories":{"supported_player_categoryids":[2]}}""", false)]
+	[DataRow("""{"item_type":0,"id":5,"success":1}""", null)]
+	[DataRow("""{"item_type":0,"id":5,"success":42}""", null)]
+	[DataRow("""{"item_type":0,"id":6,"success":1,"categories":{"feature_categoryids":[22]}}""", null)]
+	[DataRow("""{"item_type":1,"id":5,"success":1,"categories":{"feature_categoryids":[22]}}""", null)]
+	public void SaysWhetherAGameHasAchievements(string item, bool? expected) {
+		using JsonDocument document = JsonDocument.Parse("{\"response\":{\"store_items\":[" + item + "]}}");
+
+		Assert.AreEqual(expected, StoreItems.HasAchievements(document.RootElement, 5));
+	}
 }

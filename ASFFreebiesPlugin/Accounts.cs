@@ -90,6 +90,64 @@ internal static class Accounts {
 		return Answers.ForApp(appResult, apps?.Count ?? 0, packages?.Count ?? 0);
 	}
 
+	/// <summary>
+	///     Adds a game to the collection the rules name, and to the second one when it has achievements. Returns what happened,
+	///     for the user.
+	/// </summary>
+	internal static async Task<string> Collect(Bot bot, uint appID, ClaimRules rules, string country) {
+		List<string> added = [];
+		List<string> problems = [];
+		await AddTo(rules.CollectionName).ConfigureAwait(false);
+
+		if ((rules.AchievementsCollection.Length > 0) && !string.Equals(rules.AchievementsCollection, rules.CollectionName, StringComparison.OrdinalIgnoreCase)) {
+			bool? achievements = await Sources.HasAchievements(appID, country).ConfigureAwait(false);
+
+			if (achievements == true) {
+				await AddTo(rules.AchievementsCollection).ConfigureAwait(false);
+			} else if (achievements == null) {
+				problems.Add($"Not added to {rules.AchievementsCollection}: Steam's store doesn't say whether it has achievements");
+			}
+		}
+
+		if (added.Count > 0) {
+			problems.Insert(0, $"In the {(added.Count == 1 ? "collection" : "collections")} {string.Join(" and ", added)}");
+		}
+
+		return string.Join(". ", problems);
+
+		async Task AddTo(string collection) {
+			string? error = await AddToCollection(bot, appID, collection).ConfigureAwait(false);
+
+			if (error == null) {
+				added.Add(collection);
+			} else {
+				problems.Add($"Not added to {collection}: {error}");
+			}
+		}
+	}
+
+	/// <summary>Adds a game to a collection in the bot's Steam library. Returns why it failed, or null.</summary>
+	private static async Task<string?> AddToCollection(Bot bot, uint appID, string collection) {
+		SteamService? service = FreebiesPlugin.ServiceOf(bot);
+
+		if (!bot.IsConnectedAndLoggedOn || (service == null)) {
+			return "the bot is offline";
+		}
+
+		string? error;
+
+		try {
+			error = await Collections.Add(service.Call, collection, appID, existing => Storage.KeepCopy($"{bot.BotName}-{existing.ID}", existing.Json)).ConfigureAwait(false);
+		} catch (Exception e) {
+			bot.ArchiLogger.LogGenericException(e);
+			error = e.Message;
+		}
+
+		bot.ArchiLogger.LogGenericInfo($"{nameof(FreebiesPlugin)}: app {appID.ToString(CultureInfo.InvariantCulture)}, collection {collection}: {error ?? "added"}");
+
+		return error;
+	}
+
 	private static async Task<(ClaimOutcome Outcome, string Detail)> JoinPlaytest(Bot bot, Offer offer) {
 		if (offer.BaseAppID == 0) {
 			return (ClaimOutcome.Failed, "Steam doesn't say which game this playtest belongs to");

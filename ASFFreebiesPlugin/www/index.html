@@ -6,11 +6,11 @@
 	<title>ASF | Freebies</title>
 	<!-- Same web font as ASF-ui -->
 	<link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600" rel="stylesheet">
-	<link rel="stylesheet" href="style.css?v=7.1.0.0">
+	<link rel="stylesheet" href="style.css?v=7.1.0.5">
 	<!-- Before <body>: applies ASF-ui's theme and dark mode before the first paint -->
-	<script src="theme.js?v=7.1.0.0"></script>
-	<script src="icons.js?v=7.1.0.0"></script>
-	<script src="tooltip.js?v=7.1.0.0"></script>
+	<script src="theme.js?v=7.1.0.5"></script>
+	<script src="icons.js?v=7.1.0.5"></script>
+	<script src="tooltip.js?v=7.1.0.5"></script>
 </head>
 <body>
 	<main class="main-container">
@@ -97,6 +97,12 @@
 						<label class="fb-setting"><input type="checkbox" data-rule="SkipStoreIgnored"><span>Tags and games ignored on the Steam store<small>Read from each account's own store settings</small></span></label>
 						<label class="fb-setting"><span>Lowest review score<small>Percent positive, 0 for any</small></span><input class="form-item__input" type="number" min="0" max="100" step="1" inputmode="numeric" data-rule="MinReview"></label>
 					</div>
+					<h3 class="subtitle">Steam library</h3>
+					<div class="list">
+						<label class="fb-setting"><input type="checkbox" data-rule="Collect"><span>Add claimed games to a collection<small>DLC has no place of its own in the library</small></span></label>
+						<label class="fb-setting"><span>Collection<small>Made if there is none with this name</small></span><input class="form-item__input fb-wide" type="text" maxlength="60" pattern=".*\S.*" autocomplete="off" spellcheck="false" data-rule="CollectionName"></label>
+						<label class="fb-setting"><span>Also, if it has achievements<small>A second collection; empty for none</small></span><input class="form-item__input fb-wide" type="text" maxlength="60" placeholder="None" autocomplete="off" spellcheck="false" data-rule="AchievementsCollection" data-optional></label>
+					</div>
 				</fieldset>
 				<div>
 					<div class="fb-fieldset">
@@ -145,6 +151,6 @@
 
 	<div id="toast" class="fb-toast" role="status" aria-live="polite" hidden></div>
 
-	<script src="app.js?v=7.1.0.0"></script>
+	<script src="app.js?v=7.1.0.5"></script>
 </body>
 </html>

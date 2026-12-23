@@ -385,13 +385,37 @@ internal static class Engine {
 		(ClaimOutcome outcome, string detail) = await Accounts.Claim(bot, offer).ConfigureAwait(false);
 		bot.ArchiLogger.LogGenericInfo($"{nameof(FreebiesPlugin)}: {offer.Name} ({offer.Key}): {outcome}{(detail.Length > 0 ? ", " + detail : "")}");
 		bool notify;
+		ClaimRules? collect = null;
+		string country;
 
 		lock (Sync) {
 			Finish(bot.BotName, runtime, offer, outcome, detail);
-			notify = RulesOf(bot.BotName).Notify;
+			ClaimRules rules = RulesOf(bot.BotName);
+			notify = rules.Notify;
+			country = Settings.Sources.Country;
+
+			if (rules.Collect && offer.IsInLibrary && (outcome == ClaimOutcome.Claimed)) {
+				collect = rules;
+			}
 		}
 
 		SaveIfDirty();
+
+		// The claim is already saved, so whatever happens to the collection can't undo or repeat it
+		if (collect != null) {
+			string result = await Accounts.Collect(bot, offer.AppID, collect, country).ConfigureAwait(false);
+
+			lock (Sync) {
+				HistoryEntry? entry = State.History.LastOrDefault(entry => entry.Success && (entry.Key == offer.Key) && string.Equals(entry.Bot, bot.BotName, StringComparison.OrdinalIgnoreCase));
+
+				if (entry != null) {
+					entry.Detail = (entry.Detail.Length > 0 ? entry.Detail + ". " : "") + result;
+					Dirty = true;
+				}
+			}
+
+			SaveIfDirty();
+		}
 
 		if (notify && (outcome == ClaimOutcome.Claimed)) {
 			await Accounts.Notify(bot, $"{offer.Name}{(offer.Price.Length > 0 ? $" (normally {offer.Price})" : "")} is now in {bot.BotName}'s library.{(detail.Length > 0 ? " " + detail + "." : "")}").ConfigureAwait(false);

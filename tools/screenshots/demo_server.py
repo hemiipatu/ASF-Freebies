@@ -72,7 +72,8 @@ KEPT = {"": (48, 39262), "Alpha": (27, 22114), "Beta": (21, 17148), "Gamma": (0,
 NAMES = {offer[0]: offer[2] for offer in OFFERS} | {entry[0]: entry[1] for entry in HISTORY}
 
 RULES = {"Enabled": True, "Games": True, "Dlc": True, "AlwaysFree": False, "Demos": False, "Playtests": False, "SkipAdult": True,
-         "SkipStoreIgnored": True, "MinReview": 0, "Limit": 25, "WaitWhilePlaying": True, "WaitWhileFarming": False, "Notify": True}
+         "SkipStoreIgnored": True, "MinReview": 0, "Limit": 25, "WaitWhilePlaying": True, "WaitWhileFarming": False, "Notify": True,
+         "Collect": False, "CollectionName": "Freebies", "AchievementsCollection": ""}
 SOURCES = {"Store": True, "Feed": True, "Community": True, "Keys": False, "CheckMinutes": 30, "Country": "GB"}
 OWN_RULES = {}  # bot name -> its own rules
 CHANGED = {}  # (bot name, offer key) -> state, from Claim and Skip

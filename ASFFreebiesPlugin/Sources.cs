@@ -128,6 +128,13 @@ internal static class Sources {
 		return (offers, answered);
 	}
 
+	/// <summary>Whether a game has achievements, or null when Steam's store doesn't say.</summary>
+	internal static async Task<bool?> HasAchievements(uint appID, string country) {
+		JsonElement? answer = await GetJson(StoreItems.BuildRequest([appID], [], country)).ConfigureAwait(false);
+
+		return answer != null ? StoreItems.HasAchievements(answer.Value, appID) : null;
+	}
+
 	private static List<List<uint>> Batches(IEnumerable<uint> ids) {
 		List<List<uint>> result = [];
 

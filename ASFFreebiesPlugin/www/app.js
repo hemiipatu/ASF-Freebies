@@ -5,7 +5,7 @@
 	const $ = (id) => document.getElementById(id);
 	const API = "../Api/Freebies";
 	// Must match the plugin DLL's version (checked by the build); a mismatch means www and the DLL were copied from different builds
-	const PAGE_VERSION = "7.1.0.0";
+	const PAGE_VERSION = "7.1.0.5";
 	const STORE_PASSWORD = "freebies-ipc-password";
 	const STORE_BOT = "freebies-bot"; // "" for all bots
 	const STORE_SHOW = "freebies-show";
@@ -444,12 +444,12 @@
 		const source = Boolean(input.dataset.source);
 		const name = source ? input.dataset.source : input.dataset.rule;
 		const values = source ? state.rules.Sources : state.rules.Rules;
-		if (input.type !== "checkbox" && (!input.checkValidity() || input.value === "")) {
-			toast(input.type === "number" ? `Enter a whole number from ${input.min} to ${input.max}.` : "Enter two letters, such as GB.", true);
+		if (input.type !== "checkbox" && (!input.checkValidity() || (input.value === "" && !("optional" in input.dataset)))) {
+			toast(input.type === "number" ? `Enter a whole number from ${input.min} to ${input.max}.` : source ? "Enter two letters, such as GB." : "Enter a name for the collection.", true);
 			input.value = values[name];
 			return;
 		}
-		values[name] = input.type === "checkbox" ? input.checked : input.type === "number" ? Number(input.value) : input.value.toUpperCase();
+		values[name] = input.type === "checkbox" ? input.checked : input.type === "number" ? Number(input.value) : source ? input.value.toUpperCase() : input.value.trim();
 		if (input.type !== "checkbox") input.value = values[name];
 		// Rules go to the bot shown (or to all); sources are always for all bots, so the bot's own rules go along unchanged
 		saveRules(source ? { Rules: state.bot && !state.rules.Own ? null : state.rules.Rules, Sources: values } : { Rules: values });

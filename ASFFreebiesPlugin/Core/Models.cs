@@ -77,11 +77,16 @@ public sealed class Offer {
 	[JsonInclude]
 	public long FoundAt { get; set; }
 
+	/// <summary>Has its own place in a Steam library. DLC doesn't, and a playtest may still have to let the account in.</summary>
+	internal bool IsInLibrary => (AppID != 0) && Kind is not (OfferKind.Dlc or OfferKind.Playtest) && ((Kind == OfferKind.Demo) || (BaseAppID == 0));
+
 	internal bool IsLimited => Kind is OfferKind.Game or OfferKind.Dlc;
 }
 
 /// <summary>What to claim and when, for every bot or for one of them.</summary>
 public sealed class ClaimRules {
+	internal const string DefaultCollection = "Freebies";
+	internal const int MaxCollectionName = 60;
 	internal const int SteamLimit = 30;
 
 	[JsonInclude]
@@ -123,7 +128,30 @@ public sealed class ClaimRules {
 	[JsonInclude]
 	public bool Notify { get; set; } = true;
 
+	/// <summary>Add claimed games to a collection in the account's Steam library.</summary>
+	[JsonInclude]
+	public bool Collect { get; set; }
+
+	[JsonInclude]
+	public string CollectionName { get; set; } = DefaultCollection;
+
+	/// <summary>A second collection, for the claimed games that have achievements; empty for none.</summary>
+	[JsonInclude]
+	public string AchievementsCollection { get; set; } = "";
+
 	internal void Clamp() {
+		CollectionName = CollectionName?.Trim() ?? "";
+
+		if (CollectionName.Length is 0 or > MaxCollectionName) {
+			CollectionName = DefaultCollection;
+		}
+
+		AchievementsCollection = AchievementsCollection?.Trim() ?? "";
+
+		if (AchievementsCollection.Length > MaxCollectionName) {
+			AchievementsCollection = "";
+		}
+
 		MinReview = Math.Clamp(MinReview, 0, 100);
 		Limit = Math.Clamp(Limit, 1, SteamLimit);
 	}

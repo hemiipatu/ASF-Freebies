@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using ArchiSteamFarm.Core;
@@ -12,6 +13,7 @@ namespace ASFFreebiesPlugin;
 internal static class Storage {
 	internal const string FolderName = "data";
 
+	private const string CopiesFolder = "collections";
 	private const string SettingsFile = "settings.json";
 	private const string StateFile = "state.json";
 
@@ -46,6 +48,36 @@ internal static class Storage {
 
 	internal static void Save(SavedSettings settings) => Write(SettingsFile, settings.ToJsonText(true));
 	internal static void Save(SavedState state) => Write(StateFile, state.ToJsonText());
+
+	/// <summary>Keeps a day's first copy of something the plugin is about to change. False when it couldn't be written.</summary>
+	internal static bool KeepCopy(string name, string text) {
+		if (Folder == null) {
+			return false;
+		}
+
+		StringBuilder safe = new();
+
+		foreach (char letter in name) {
+			safe.Append(char.IsLetterOrDigit(letter) || letter is '-' or '_' ? letter : '_');
+		}
+
+		string directory = Path.Join(Folder, CopiesFolder);
+		string path = Path.Join(directory, $"{safe}-{DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.json");
+
+		try {
+			Directory.CreateDirectory(directory);
+
+			if (!File.Exists(path)) {
+				WriteFile(path, text);
+			}
+
+			return true;
+		} catch (Exception e) {
+			ASF.ArchiLogger.LogGenericWarning($"{nameof(FreebiesPlugin)}: couldn't save {path}: {e.Message}");
+
+			return false;
+		}
+	}
 
 	private static T Load<T>(string file) where T : class, new() {
 		if (Folder == null) {
@@ -87,24 +119,27 @@ internal static class Storage {
 			}
 
 			string path = Path.Join(Folder, file);
-			string temp = path + ".tmp";
-
 			try {
-				// File.WriteAllText is trimmed out of ASF's OS builds, so write through a FileStream
-				byte[] bytes = Encoding.UTF8.GetBytes(text);
-
-				using (FileStream stream = new(temp, FileMode.Create, FileAccess.Write, FileShare.None)) {
-					stream.Write(bytes, 0, bytes.Length);
-					stream.Flush(true);
-				}
-
-				File.Move(temp, path, true);
+				WriteFile(path, text);
 				Written[file] = text;
 			} catch (Exception e) {
 				Written.Remove(file);
 				ASF.ArchiLogger.LogGenericWarning($"{nameof(FreebiesPlugin)}: couldn't save {path}: {e.Message}");
 			}
 		}
+	}
+
+	private static void WriteFile(string path, string text) {
+		// File.WriteAllText is trimmed out of ASF's OS builds, so write through a FileStream
+		byte[] bytes = Encoding.UTF8.GetBytes(text);
+		string temp = path + ".tmp";
+
+		using (FileStream stream = new(temp, FileMode.Create, FileAccess.Write, FileShare.None)) {
+			stream.Write(bytes, 0, bytes.Length);
+			stream.Flush(true);
+		}
+
+		File.Move(temp, path, true);
 	}
 
 	private static bool IsWritable(string directory) {

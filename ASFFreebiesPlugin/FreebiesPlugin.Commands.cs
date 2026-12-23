@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using ArchiSteamFarm.Steam;
 using ArchiSteamFarm.Steam.Interaction;
 using ASFFreebiesPlugin.Core;
+using SteamKit2;
 
 namespace ASFFreebiesPlugin;
 
@@ -41,6 +42,18 @@ internal sealed partial class FreebiesPlugin {
 				return access >= EBotUserAccess.FamilySharing ? bot.Commands.FormatBotResponse(Help()) : null;
 			case "FREECHECK":
 				return access >= EBotUserAccess.Master ? bot.Commands.FormatBotResponse(await CheckNow().ConfigureAwait(false)) : null;
+			case "FREECOLLECTIONS":
+				return args.Length <= 2 ? await ForBots(bot, access, steamID, args.Length == 2 ? args[1] : null, ListCollections).ConfigureAwait(false) : Usage(bot, access, $"{args[0]} [Bots]");
+			case "FREECOLLECT":
+				if (args.Length is not (2 or 3)) {
+					return Usage(bot, access, $"{args[0]} [Bots] <AppID[,AppID...]>");
+				}
+
+				List<string> games = [.. args[args.Length - 1].Split(',', StringSplitOptions.RemoveEmptyEntries)];
+
+				return await ForBots(bot, access, steamID, args.Length == 3 ? args[1] : null, target => Collect(target, games)).ConfigureAwait(false);
+			case "FREEREPAIR":
+				return args.Length <= 2 ? await ForBots(bot, access, steamID, args.Length == 2 ? args[1] : null, RepairCollections).ConfigureAwait(false) : Usage(bot, access, $"{args[0]} [Bots]");
 			case "FREELIST":
 			case "FREEQUEUE":
 				return args.Length <= 2 ? await ForBots(bot, access, steamID, args.Length == 2 ? args[1] : null, target => Task.FromResult(command == "FREELIST" ? List(target) : Queue(target))).ConfigureAwait(false) : Usage(bot, access, $"{args[0]} [Bots]");
@@ -72,6 +85,9 @@ internal sealed partial class FreebiesPlugin {
 			"freeadd [Bots] <IDs> - add free games by AppID, sub/ID or store link",
 			"freeskip [Bots] <IDs> - leave listed offers out",
 			"freehistory [Bots] [Count] - what was claimed",
+			"freecollections [Bots] - the library's collections",
+			"freecollect [Bots] <AppIDs> - add games to the collections named in the rules",
+			"freerepair [Bots] - repair collections saved by version 7.1.0.1, which the Steam app can't read",
 			"freecheck - look for new offers now",
 			$"Rules are on the web page, {WebPath}"
 		]
@@ -110,6 +126,70 @@ internal sealed partial class FreebiesPlugin {
 			0 => "Checked: nothing new.",
 			_ => $"Checked: {added.ToString(CultureInfo.InvariantCulture)} new."
 		};
+	}
+
+	/// <summary>Reads the library's collections and changes nothing.</summary>
+	private static async Task<string> ListCollections(Bot bot) {
+		SteamService? service = ServiceOf(bot);
+
+		if (!bot.IsConnectedAndLoggedOn || (service == null)) {
+			return "Offline, so its collections can't be read.";
+		}
+
+		(EResult result, SteamLibrary? library) = await Collections.Load(service.Call).ConfigureAwait(false);
+
+		if (library == null) {
+			return $"Steam didn't give the collections ({result}).";
+		}
+
+		(List<SteamCollection> collections, _, int entries, int unreadable) = library;
+		StringBuilder text = new();
+		text.Append("Collections: ").Append(collections.Count.ToString(CultureInfo.InvariantCulture)).Append(" (").Append(entries.ToString(CultureInfo.InvariantCulture)).Append(" library settings read");
+
+		if (unreadable > 0) {
+			text.Append(", ").Append(unreadable.ToString(CultureInfo.InvariantCulture)).Append(" not understood");
+		}
+
+		text.Append(").");
+
+		foreach (SteamCollection collection in collections) {
+			text.AppendLine().Append(collection.Name.Length > 0 ? collection.Name : collection.ID).Append(": ");
+			text.Append(collection.Damaged ? "DAMAGED, send freerepair; " : "").Append(collection.Dynamic ? "dynamic, filled by Steam" : collection.Games.ToString(CultureInfo.InvariantCulture) + (collection.Games == 1 ? " game" : " games"));
+		}
+
+		return text.ToString();
+	}
+
+	private static async Task<string> RepairCollections(Bot bot) {
+		SteamService? service = ServiceOf(bot);
+
+		if (!bot.IsConnectedAndLoggedOn || (service == null)) {
+			return "Offline, so its collections can't be repaired.";
+		}
+
+		(int damaged, string? error) = await Collections.Repair(service.Call).ConfigureAwait(false);
+		string count = damaged.ToString(CultureInfo.InvariantCulture) + (damaged == 1 ? " collection" : " collections");
+
+		return error != null ? $"Not repaired: {error}." : damaged == 0 ? "No damaged collections." : $"Repaired {count}. Restart Steam to see them.";
+	}
+
+	/// <summary>Adds games the account already owns to the collections the rules name, whether or not the rule is on.</summary>
+	private static async Task<string> Collect(Bot bot, List<string> keys) {
+		(ClaimRules rules, _, SourceSettings sources) = Engine.GetRules(bot.BotName);
+		List<string> lines = [];
+
+		foreach (string key in keys) {
+			if (!Parsing.TryLicence(key, out bool isSub, out uint appID) || isSub) {
+				lines.Add($"\"{key}\" isn't an AppID or Steam store link.");
+
+				continue;
+			}
+
+			string result = await Accounts.Collect(bot, appID, rules, sources.Country).ConfigureAwait(false);
+			lines.Add($"App {appID.ToString(CultureInfo.InvariantCulture)}: {result}.");
+		}
+
+		return string.Join(Environment.NewLine, lines);
 	}
 
 	private static string List(Bot bot) {

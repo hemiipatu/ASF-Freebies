@@ -12,6 +12,9 @@ internal static class StoreItems {
 
 	private const string ArtBase = "https://shared.akamai.steamstatic.com/store_item_assets/";
 
+	// The store's own number for "Steam Achievements"
+	private const int AchievementsCategory = 22;
+
 	// Steam's EStoreAppType
 	private const int TypeDemo = 1;
 	private const int TypeDlc = 4;
@@ -34,7 +37,7 @@ internal static class StoreItems {
 		}
 
 		json.Append("],\"context\":{\"language\":\"english\",\"country_code\":\"").Append(country);
-		json.Append("\"},\"data_request\":{\"include_assets\":true,\"include_reviews\":true,\"include_tag_count\":20,\"include_all_purchase_options\":true}}");
+		json.Append("\"},\"data_request\":{\"include_assets\":true,\"include_reviews\":true,\"include_tag_count\":20,\"include_categories\":true,\"include_all_purchase_options\":true}}");
 
 		return new Uri("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + Uri.EscapeDataString(json.ToString()));
 
@@ -46,6 +49,31 @@ internal static class StoreItems {
 			first = false;
 			json.Append("{\"").Append(name).Append("\":").Append(id.ToString(CultureInfo.InvariantCulture)).Append('}');
 		}
+	}
+
+	/// <summary>Whether the store lists achievements for an app, or null when the answer doesn't say.</summary>
+	internal static bool? HasAchievements(JsonElement root, uint appID) {
+		if (!TryGet(root, "response", out JsonElement response) || !TryGet(response, "store_items", out JsonElement items) || (items.ValueKind != JsonValueKind.Array)) {
+			return null;
+		}
+
+		foreach (JsonElement item in items.EnumerateArray()) {
+			if ((Number(item, "item_type") != 0) || (Number(item, "id") != appID) || (Number(item, "success") != 1) || !TryGet(item, "categories", out JsonElement categories)) {
+				continue;
+			}
+
+			if (TryGet(categories, "feature_categoryids", out JsonElement features) && (features.ValueKind == JsonValueKind.Array)) {
+				foreach (JsonElement feature in features.EnumerateArray()) {
+					if ((feature.ValueKind == JsonValueKind.Number) && feature.TryGetInt32(out int id) && (id == AchievementsCategory)) {
+						return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
+		return null;
 	}
 
 	/// <summary>

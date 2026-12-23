@@ -430,6 +430,7 @@ a.fb-ghost { text-decoration: none; }
 .fb-setting > span { flex: 1; min-width: 0; }
 .fb-setting small { display: block; color: var(--color-text-dark); font-size: .85em; }
 .fb-setting .form-item__input { flex: none; width: 6em; text-align: center; background: var(--color-background-light); }
+.fb-setting .fb-wide { width: 12em; max-width: 50%; text-align: left; }
 #own-box { margin-bottom: .25em; }
 .version + .version { margin-top: 0; overflow-wrap: anywhere; }
 
