@@ -77,7 +77,7 @@ internal sealed partial class FreebiesPlugin {
 	private string Help() => string.Join(
 		Environment.NewLine,
 		// An array: ASF's trimmed build lacks what the compiler uses to pass this many loose arguments
-		(string[]) [
+		new[] {
 			$"{Name} {Version}",
 			"freelist [Bots] - offers that are free now, and what happens to each",
 			"freequeue [Bots] - what will be claimed, and when",
@@ -90,7 +90,7 @@ internal sealed partial class FreebiesPlugin {
 			"freerepair [Bots] - repair collections saved by version 7.1.0.1, which the Steam app can't read",
 			"freecheck - look for new offers now",
 			$"Rules are on the web page, {WebPath}"
-		]
+		}
 	);
 
 	private static string? Usage(Bot bot, EBotUserAccess access, string usage) => access >= EBotUserAccess.Master ? bot.Commands.FormatBotResponse($"Usage: {usage}") : null;
@@ -109,10 +109,8 @@ internal sealed partial class FreebiesPlugin {
 
 		List<string> responses = [];
 
-		foreach (Bot target in bots) {
-			if (Commands.GetProxyAccess(target, access, steamID) >= EBotUserAccess.Master) {
-				responses.Add(target.Commands.FormatBotResponse(await run(target).ConfigureAwait(false)));
-			}
+		foreach (Bot target in bots.Where(target => Commands.GetProxyAccess(target, access, steamID) >= EBotUserAccess.Master)) {
+			responses.Add(target.Commands.FormatBotResponse(await run(target).ConfigureAwait(false)));
 		}
 
 		return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;

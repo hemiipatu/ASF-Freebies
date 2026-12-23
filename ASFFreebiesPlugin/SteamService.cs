@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using ASFFreebiesPlugin.Core;
@@ -64,11 +65,9 @@ internal sealed class SteamService : ClientMsgHandler {
 		EResult result = EResult.Fail;
 		List<Wire.Field> header = Wire.Read(data, 8, 8 + length);
 
-		foreach (Wire.Field field in header) {
-			// CMsgProtoBufHeader.eresult
-			if (field.Number == 13) {
-				result = (EResult) (int) field.Value;
-			}
+		// CMsgProtoBufHeader.eresult
+		foreach (Wire.Field field in header.Where(static field => field.Number == 13)) {
+			result = (EResult) (int) field.Value;
 		}
 
 		byte[] body = new byte[data.Length - 8 - length];

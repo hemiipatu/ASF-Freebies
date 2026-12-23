@@ -5,7 +5,7 @@
 	const $ = (id) => document.getElementById(id);
 	const API = "../Api/Freebies";
 	// Must match the plugin DLL's version (checked by the build); a mismatch means www and the DLL were copied from different builds
-	const PAGE_VERSION = "7.1.0.5";
+	const PAGE_VERSION = "7.1.0.6";
 	const STORE_PASSWORD = "freebies-ipc-password";
 	const STORE_BOT = "freebies-bot"; // "" for all bots
 	const STORE_SHOW = "freebies-show";

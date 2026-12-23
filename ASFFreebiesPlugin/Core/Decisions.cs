@@ -143,17 +143,7 @@ internal static class Pace {
 
 	internal static void Forget(List<long> attempts, long now) => attempts.RemoveAll(at => at <= now - Window - Margin);
 
-	internal static int Used(List<long> attempts, long now) {
-		int used = 0;
-
-		foreach (long at in attempts) {
-			if (at > now - Window - Margin) {
-				used++;
-			}
-		}
-
-		return used;
-	}
+	internal static int Used(List<long> attempts, long now) => attempts.Count(at => at > now - Window - Margin);
 
 	/// <summary>When the next claim may be sent (unix seconds), or 0 for now.</summary>
 	internal static long NextAt(List<long> attempts, long blockedUntil, int limit, long now) {

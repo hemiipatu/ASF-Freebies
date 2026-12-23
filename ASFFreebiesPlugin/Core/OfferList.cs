@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ASFFreebiesPlugin.Core;
 
@@ -33,11 +34,9 @@ internal static class OfferList {
 			added.Add(offer);
 		}
 
-		foreach (Offer offer in known) {
-			// Packages the store doesn't describe can't be looked up again
-			if (answered.Contains(offer.AppID) && !current.Contains(offer.Key) && (offer.Kind != OfferKind.Unknown) && ((offer.Ends == 0) || (offer.Ends > now))) {
-				offer.Ends = now;
-			}
+		// Packages the store doesn't describe can't be looked up again
+		foreach (Offer offer in known.Where(offer => answered.Contains(offer.AppID) && !current.Contains(offer.Key) && (offer.Kind != OfferKind.Unknown) && ((offer.Ends == 0) || (offer.Ends > now)))) {
+			offer.Ends = now;
 		}
 
 		return added;

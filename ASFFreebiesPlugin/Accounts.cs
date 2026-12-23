@@ -52,10 +52,8 @@ internal static class Accounts {
 
 		// { "appid": reason }, but [] when nothing is ignored
 		if (StoreItems.TryGet(root, "rgIgnoredApps", out JsonElement ignored) && (ignored.ValueKind == JsonValueKind.Object)) {
-			foreach (JsonProperty entry in ignored.EnumerateObject()) {
-				if (uint.TryParse(entry.Name, NumberStyles.None, CultureInfo.InvariantCulture, out uint appID)) {
-					data.IgnoredApps.Add(appID);
-				}
+			foreach (JsonProperty entry in ignored.EnumerateObject().Where(static entry => uint.TryParse(entry.Name, NumberStyles.None, CultureInfo.InvariantCulture, out _))) {
+				data.IgnoredApps.Add(uint.Parse(entry.Name, NumberStyles.None, CultureInfo.InvariantCulture));
 			}
 		}
 
@@ -190,17 +188,5 @@ internal static class Accounts {
 		}
 	}
 
-	private static HashSet<uint> IDs(JsonElement values) {
-		HashSet<uint> result = [];
-
-		if (values.ValueKind == JsonValueKind.Array) {
-			foreach (JsonElement value in values.EnumerateArray()) {
-				if ((value.ValueKind == JsonValueKind.Number) && value.TryGetUInt32(out uint id)) {
-					result.Add(id);
-				}
-			}
-		}
-
-		return result;
-	}
+	private static HashSet<uint> IDs(JsonElement values) => [.. StoreItems.Numbers(values)];
 }

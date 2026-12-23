@@ -22,9 +22,11 @@ internal sealed partial class FreebiesPlugin {
 	public string RepositoryName => "hemiipatu/ASF-Freebies";
 
 	/// <summary>
-	///     Release zips are named ASFFreebiesPlugin-&lt;plugin version&gt;-ASF-&lt;ASF version&gt;.zip by tools/package.sh. The update is
-	///     the highest plugin version among the zips built for the ASF version being run (or being updated to), since ASF's
-	///     trimmed build only loads a plugin built for it.
+	///     Each release holds one zip per ASF line, named ASFFreebiesPlugin-&lt;plugin version&gt;-ASF-&lt;ASF version&gt;.zip by
+	///     tools/package.sh, where the plugin version is that of the DLL inside (6.x for ASF 6, 7.x for ASF 7). The release's own
+	///     number goes up on every release, while a line's version only goes up when that line changes. So the update is the
+	///     highest plugin version among the zips built for the ASF version being run (or being updated to), since ASF's trimmed
+	///     build only loads a plugin built for it. A line that didn't change has the installed version, so it isn't fetched again.
 	/// </summary>
 	async Task<Uri?> IPluginUpdates.GetTargetReleaseURL(Version asfVersion, string asfVariant, bool asfUpdate, EUpdateChannel updateChannel, bool forced, CancellationToken cancellationToken) {
 		ArgumentNullException.ThrowIfNull(asfVersion);
@@ -100,7 +102,7 @@ internal sealed partial class FreebiesPlugin {
 					File.Copy(file, target);
 				}
 			}
-		} catch (Exception e) {
+		} catch (Exception e) when (Storage.IsFileError(e)) {
 			ASF.ArchiLogger.LogGenericWarning($"{Name}: couldn't restore rules and history from {oldData}: {e.Message}");
 		}
 

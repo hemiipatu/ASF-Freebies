@@ -107,7 +107,7 @@ internal sealed class AsfUiMenu : IWebInterface {
 			File.Move(temp, target, true);
 
 			return true;
-		} catch (Exception) {
+		} catch (Exception e) when (Storage.IsFileError(e)) {
 			return false;
 		}
 	}

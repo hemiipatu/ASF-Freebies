@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace ASFFreebiesPlugin.Core;
 
@@ -36,15 +37,7 @@ internal static class Parsing {
 	///     long break, only takes the last <paramref name="most" /> lines. Lines it doesn't know are passed over.
 	/// </summary>
 	internal static (List<uint> Apps, List<uint> Subs, int Lines) CommunityList(string text, int seen, int most) {
-		List<string> lines = [];
-
-		foreach (string raw in text.Split('\n')) {
-			string line = raw.Trim();
-
-			if (line.Length > 0) {
-				lines.Add(line);
-			}
-		}
+		List<string> lines = [.. text.Split('\n').Select(static line => line.Trim()).Where(static line => line.Length > 0)];
 
 		// A shorter list than last time was rewritten, so its end is read again
 		int start = Math.Max((seen > 0) && (seen <= lines.Count) ? seen : 0, lines.Count - most);

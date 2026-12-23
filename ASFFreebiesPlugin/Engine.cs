@@ -98,10 +98,8 @@ internal static class Engine {
 			}
 
 			if (Bot.BotsReadOnly != null) {
-				foreach (Bot bot in Bot.BotsReadOnly.Values) {
-					if (bot.IsConnectedAndLoggedOn) {
-						Utilities.InBackground(() => Work(bot));
-					}
+				foreach (Bot bot in Bot.BotsReadOnly.Values.Where(static bot => bot.IsConnectedAndLoggedOn)) {
+					Utilities.InBackground(() => Work(bot));
 				}
 			}
 
@@ -279,10 +277,8 @@ internal static class Engine {
 	private static int Merge(List<Offer> found, HashSet<uint> answered, Func<uint, string> source) {
 		List<Offer> added = OfferList.Merge(State.Offers, found, answered, source, Now);
 
-		foreach (Offer offer in added) {
-			if (offer.IsLimited) {
-				ASF.ArchiLogger.LogGenericInfo($"{nameof(FreebiesPlugin)}: found {offer.Name} ({offer.Key}), normally {offer.Price}, free to keep{(offer.Ends != 0 ? " until " + When(offer.Ends) : "")}");
-			}
+		foreach (Offer offer in added.Where(static offer => offer.IsLimited)) {
+			ASF.ArchiLogger.LogGenericInfo($"{nameof(FreebiesPlugin)}: found {offer.Name} ({offer.Key}), normally {offer.Price}, free to keep{(offer.Ends != 0 ? " until " + When(offer.Ends) : "")}");
 		}
 
 		Dirty = true;
@@ -527,10 +523,8 @@ internal static class Engine {
 		BotRecord record = RecordOf(botName);
 		List<(Offer Offer, Mark? Mark)> queue = [];
 
-		foreach (Offer offer in State.Offers) {
-			if (DecisionFor(botName, offer, now).State == Decision.Queued) {
-				queue.Add((offer, MarkOf(record, offer.Key)));
-			}
+		foreach (Offer offer in State.Offers.Where(offer => DecisionFor(botName, offer, now).State == Decision.Queued)) {
+			queue.Add((offer, MarkOf(record, offer.Key)));
 		}
 
 		queue.Sort(Decisions.Compare);
@@ -764,15 +758,7 @@ internal static class Engine {
 			Merge([offer], [], static _ => "added");
 		}
 
-		List<string> errors = [];
-
-		foreach (string botName in botNames) {
-			string? error = Force(botName, offer.Key);
-
-			if (error != null) {
-				errors.Add(error);
-			}
-		}
+		List<string> errors = [.. botNames.Select(botName => Force(botName, offer.Key)).OfType<string>()];
 
 		if (errors.Count == botNames.Count) {
 			return (false, string.Join(' ', errors));

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Text.Json;
 using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Helpers.Json;
 using ASFFreebiesPlugin.Core;
@@ -72,7 +73,7 @@ internal static class Storage {
 			}
 
 			return true;
-		} catch (Exception e) {
+		} catch (Exception e) when (IsFileError(e)) {
 			ASF.ArchiLogger.LogGenericWarning($"{nameof(FreebiesPlugin)}: couldn't save {path}: {e.Message}");
 
 			return false;
@@ -92,14 +93,14 @@ internal static class Storage {
 
 		try {
 			return File.ReadAllText(path).ToJsonObject<T>() ?? new T();
-		} catch (Exception e) {
+		} catch (Exception e) when (IsFileError(e) || e is JsonException or NotSupportedException) {
 			// Keep the unreadable file for the user instead of overwriting it at the next save
 			string backup = path + ".bad";
 			ASF.ArchiLogger.LogGenericWarning($"{nameof(FreebiesPlugin)}: couldn't read {path}, starting fresh and keeping it as {backup}: {e.Message}");
 
 			try {
 				File.Move(path, backup, true);
-			} catch (Exception moveError) {
+			} catch (Exception moveError) when (IsFileError(moveError)) {
 				ASF.ArchiLogger.LogGenericWarning($"{nameof(FreebiesPlugin)}: couldn't rename {path}: {moveError.Message}");
 			}
 
@@ -122,12 +123,15 @@ internal static class Storage {
 			try {
 				WriteFile(path, text);
 				Written[file] = text;
-			} catch (Exception e) {
+			} catch (Exception e) when (IsFileError(e)) {
 				Written.Remove(file);
 				ASF.ArchiLogger.LogGenericWarning($"{nameof(FreebiesPlugin)}: couldn't save {path}: {e.Message}");
 			}
 		}
 	}
+
+	/// <summary>True for what reading and writing files can run into: a full or missing disk, a file in use, no access.</summary>
+	internal static bool IsFileError(Exception e) => e is IOException or UnauthorizedAccessException;
 
 	private static void WriteFile(string path, string text) {
 		// File.WriteAllText is trimmed out of ASF's OS builds, so write through a FileStream
@@ -154,7 +158,7 @@ internal static class Storage {
 			File.Delete(probe);
 
 			return true;
-		} catch (Exception) {
+		} catch (Exception e) when (IsFileError(e)) {
 			return false;
 		}
 	}

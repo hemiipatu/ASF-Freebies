@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 
@@ -101,12 +102,8 @@ internal static class StoreItems {
 			}
 
 			if (package) {
-				if (TryGet(item, "best_purchase_option", out JsonElement option) && IsFreeOption(option) && TryGet(item, "included_appids", out JsonElement apps) && (apps.ValueKind == JsonValueKind.Array)) {
-					foreach (JsonElement app in apps.EnumerateArray()) {
-						if (app.TryGetUInt32(out uint appID) && (appID != 0)) {
-							packageApps.Add(appID);
-						}
-					}
+				if (TryGet(item, "best_purchase_option", out JsonElement option) && IsFreeOption(option) && TryGet(item, "included_appids", out JsonElement apps)) {
+					packageApps.UnionWith(Numbers(apps).Where(static appID => appID != 0));
 				}
 
 				continue;
@@ -196,16 +193,16 @@ internal static class StoreItems {
 	private static bool IsFreeOption(JsonElement option) => TryGet(option, "final_price_in_cents", out _) && (Number(option, "final_price_in_cents") == 0);
 
 	private static void ReadIDs(JsonElement item, string name, List<uint> target) {
-		if (!TryGet(item, name, out JsonElement values) || (values.ValueKind != JsonValueKind.Array)) {
-			return;
-		}
-
-		foreach (JsonElement value in values.EnumerateArray()) {
-			if ((value.ValueKind == JsonValueKind.Number) && value.TryGetUInt32(out uint id)) {
-				target.Add(id);
-			}
+		if (TryGet(item, name, out JsonElement values)) {
+			target.AddRange(Numbers(values));
 		}
 	}
+
+	/// <summary>The IDs in a list; anything else in it is left out, and nothing comes of a value that isn't a list.</summary>
+	internal static IEnumerable<uint> Numbers(JsonElement values) =>
+		values.ValueKind == JsonValueKind.Array
+			? values.EnumerateArray().Select(static value => (value.ValueKind == JsonValueKind.Number) && value.TryGetUInt32(out uint id) ? id : (uint?) null).OfType<uint>()
+			: [];
 
 	internal static bool TryGet(JsonElement element, string name, out JsonElement value) {
 		if (element.ValueKind == JsonValueKind.Object) {

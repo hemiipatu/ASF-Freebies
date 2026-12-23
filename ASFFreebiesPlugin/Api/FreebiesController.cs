@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using ArchiSteamFarm.Core;
@@ -124,15 +125,7 @@ public sealed class FreebiesController : ArchiController {
 		}
 
 		List<string> targets = Targets(request.Bot);
-		List<string> errors = [];
-
-		foreach (string name in targets) {
-			string? error = change(name, request.Key);
-
-			if (error != null) {
-				errors.Add(error);
-			}
-		}
+		List<string> errors = [.. targets.Select(name => change(name, request.Key)).OfType<string>()];
 
 		// With several bots, some may already have it; that's only an error when none was left to change
 		return errors.Count < targets.Count ? Ok(new GenericResponse(true, done)) : BadRequest(new GenericResponse(false, errors.Count > 0 ? errors[0] : "There are no bots."));
