@@ -32,8 +32,8 @@ change ships in a new package, e.g. `fix(rules): ... (7.1.0.6)`.
 
 ## Pull requests
 
-Open a pull request against `master` and fill in the template: summary, changed files, why, impact and testing.
-Tick only the checks you actually ran.
+Open a pull request against `master` (or `asf-v6` for an ASF 6 backport, see [Branches](#branches)) and fill in the
+template: summary, changed files, why, impact and testing. Tick only the checks you actually ran.
 
 ## Before committing
 
@@ -51,18 +51,47 @@ together (the build checks them).
 The end of `www/asf-ui-menu.js` (side menu and plugin pages) is the same in ASF-SAM; change both together. See the
 [design notes](docs/design.md).
 
+## Branches
+
+| Branch | Builds for | Zip versions | Use |
+| :--- | :--- | :--- | :--- |
+| `master` | The current ASF major version (ASF 7) | 7.x.x.x | All new work |
+| `asf-v6` | ASF 6.3.11.7 | 6.x.x.x | Fixes ASF 6 users need, nothing else |
+
+Make every change on `master` first. If ASF 6 users need it too, cherry-pick the squash commit onto a branch from
+`asf-v6` and open a pull request against `asf-v6`. Each branch keeps its own ASF submodule, target framework and
+version series, so never merge one branch into the other.
+
 ## Version numbers
 
-| Number | Example: 7.1.0.5 | Meaning |
+| Number | Example: 7.1.0.6 | Meaning |
 | :--- | :--- | :--- |
-| First | 7 | The ASF major version the zip is for |
+| First | 7 | The ASF major version the zip is for: 7 for ASF 7, 6 for ASF 6 |
 | Second | 1 | The version of the Freebies plugin itself: this is the first |
 | Third | 0 | Goes up for major changes or releases of the plugin |
-| Fourth | 5 | Goes up for minor changes |
+| Fourth | 6 | Goes up for minor changes |
+
+Each branch's version goes up on its own, only when that branch changes, so the two don't have to match. 7.1.0.6 and
+6.1.0.6 were given the same last three numbers because their features are identical.
 
 ## Releases
 
-Raise the version, merge, then run **Build and Create Release** by hand from the Actions tab. It tests, packages and
-publishes `v<version>` with the zip and its checksum. ASF installs a plugin update only when the zip was built for the ASF
-version it runs, so when ASF moves to a new stable release, check out its tag in `ArchiSteamFarm/`, update the version in the
-docs, run the trim check and release again.
+`.github/workflows/release.yml` (the same file on both branches) makes one release from both branches when the plugin
+changes on either of them:
+
+- **Release number:** `v0.8.0.<n>`, one more on every release.
+- **Zips:** one per branch, `ASFFreebiesPlugin-<version>-ASF-<ASF version>.zip`, where `<version>` is that branch's
+  `<Version>`. Bump it, with `PAGE_VERSION` and the `?v=` asset versions, only on the branch that changed; the other
+  branch's zip is rebuilt with its version unchanged, so installed copies of it don't update. Nothing is released while
+  both zips are already in a release.
+- **Notes:** one section per ASF line, from these commit types since that line's previous release (the
+  `asf7-<version>` and `asf6-<version>` tags the workflow adds).
+- **Holding a release:** put `[skip release]` on a line of its own in the merge commit's message (for example in the
+  squash body) to wait until the other branch's change is merged too; that merge then releases both. A message that
+  only mentions it within a sentence doesn't hold anything. If a release was held by mistake, run the workflow by hand.
+- **Trying it:** run the workflow by hand with **dry run** ticked (and the branches to build) to get both zips and the
+  notes as a workflow artifact without publishing.
+
+ASF installs a plugin update only when the zip was built for the ASF version it runs, so when ASF moves to a new stable
+release, check out its tag in `ArchiSteamFarm/`, update the version in the docs, run the trim check and release again. A
+daily check opens an issue when that is due.

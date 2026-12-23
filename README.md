@@ -34,7 +34,24 @@ More screenshots, including dark mode, phones and skipped offers, are in the [Ga
 
 ## ⚙️ Requirements
 
-- **ASF 7.0.0.12**, the Windows build (`ASF-win-x64`) or the generic build. The plugin is built for this exact version
+### Which version do I need?
+
+Each release has one zip per ASF version: `ASFFreebiesPlugin-<version>-ASF-<ASF version>.zip`. Take the one whose name ends
+in your ASF version. The first number of the zip's version is the ASF major version it's built for (7.x.x.x for ASF 7,
+6.x.x.x for ASF 6), and it only goes up when that zip changes; the release's own number (`v0.8.0.<n>`) goes up on every
+release. ASF's plugin updater picks the right zip by itself, including when ASF updates from 6 to 7, and skips a zip
+whose version you already have.
+
+| Your ASF | Zip | Built from |
+| :--- | :--- | :--- |
+| 7.0.0.12 | `ASFFreebiesPlugin-7.x.x.x-ASF-7.0.0.12.zip` | `master` |
+| 6.3.11.7 | `ASFFreebiesPlugin-6.x.x.x-ASF-6.3.11.7.zip` | `asf-v6` (fixes only) |
+
+Both are in the [latest release](https://github.com/hemiipatu/ASF-Freebies/releases/latest).
+
+### ArchiSteamFarm
+
+- **ASF 7.0.0.12**, the Windows build (`ASF-win-x64`) or the generic build. The plugin is built for this exact version (for ASF 6.3.11.7, use 6.x: see [Which version do I need?](#which-version-do-i-need))
 - **ASF's IPC enabled** (the default, on port 1242) for the web page
 - **Bots logged in to Steam** to claim with. Steam treats an account that never spent money as limited, and may refuse it some offers
 - **Internet access** to Steam, and to GitHub for the community list
@@ -44,11 +61,11 @@ More screenshots, including dark mode, phones and skipped offers, are in the [Ga
 
 For detailed platform-specific installation steps, see the [Installation Guide](docs/INSTALLATION_GUIDE.md).
 
-1. **Download** `ASFFreebiesPlugin-<version>-ASF-7.0.0.12.zip` from the
+1. **Download** the zip for your ASF version (`ASFFreebiesPlugin-<version>-ASF-7.0.0.12.zip` for ASF 7) from the
    [latest release](https://github.com/hemiipatu/ASF-Freebies/releases/latest), or [build it](#%EF%B8%8F-building).
 2. **Stop ASF.**
 3. **Extract the zip into `plugins\ASFFreebiesPlugin\`** in ASF's folder.
-4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.5 loaded`.
+4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.6 loaded`.
 5. **Open ASF's web interface** (`http://localhost:1242/`), press **Ctrl+F5** once, and choose **Freebies** in the side menu.
 
 > ⚠️ Claiming starts by itself about half a minute after ASF does, for giveaways of paid games and DLC. To look around
@@ -230,6 +247,8 @@ To report a vulnerability privately, see the [Security Policy](SECURITY.md).
 ### Automated Checks
 
 - CodeQL scans the code and GitHub Actions workflows on pushes, pull requests, and weekly.
+- A daily check opens an issue when ASF has a newer stable release than `master` targets, because ASF's plugin updater only installs a zip built for the exact ASF version running.
+- Each push to `master` or `asf-v6` that changes the plugin with a new `<Version>` builds one release with a zip for each ASF version (both branches) and their SHA-256 checksums; a line of its own reading `[skip release]` in the commit message holds it (see [CONTRIBUTING.md](CONTRIBUTING.md#releases)).
 - Dependabot keeps the GitHub Actions up to date weekly.
 
 ## 🛠️ Building
@@ -249,6 +268,7 @@ tools/package.sh
 
 This writes `dist/ASFFreebiesPlugin/`, ready to copy into ASF's `plugins` folder, and the release zip beside it. It also
 checks the plugin against ASF's released build, which leaves out parts of .NET that a plugin could otherwise use by mistake.
+The ASF submodule is pinned to the `7.0.0.12` tag; the `asf-v6` branch pins `6.3.11.7`.
 
 ### Screenshots
 
@@ -270,10 +290,10 @@ tools/screenshots/take.sh
 | `tools/check-trim.sh`, `tools/TrimCheck/` | Checks the plugin against ASF's released build | Bash |
 | `tools/screenshots/` | Demo server and screenshot script | Bash |
 | `.github/workflows/ci.yml` | Tests, build, trim check and package | All |
-| `.github/workflows/release.yml` | Builds and publishes a release, run by hand | All |
+| `.github/workflows/release.yml` | Builds and publishes a release with a zip for each ASF version | All |
 | `.github/workflows/codeql.yml` | CodeQL security analysis | All |
 | `.github/workflows/issue_triage.yml` | Labels new bug reports | All |
-| `.github/workflows/source_health.yml` | Weekly check that every source answers | All |
+| `.github/workflows/source_health.yml` | Weekly check that every source answers; daily check for a new stable ASF release | All |
 | `.github/dependabot.yml` | Weekly GitHub Actions updates | All |
 | `docs/INSTALLATION_GUIDE.md` | Installation instructions | All |
 | `docs/GALLERY.md` | Screenshots of every part of the project | All |

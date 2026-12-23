@@ -1,106 +1,213 @@
 name: Build and Create Release
 
-# Run by hand from the Actions tab. The version is <Version> in Directory.Build.props, which is also the plugin DLL's and
-# the page's version, so raise it there first. ASF's plugin updater finds the zip by its name (see tools/package.sh).
+# One release holds a zip for each ASF line: master builds for ASF 7 and asf-v6 for ASF 6. The release number
+# (v<SERIES>.<n>) goes up on every release; each zip carries its own plugin version from its branch's <Version>
+# (7.x.x.x for ASF 7, 6.x.x.x for ASF 6), which only goes up when that line changes. Both branches keep this same file,
+# so a push to either one releases both lines.
 on:
+  push:
+    branches:
+      - master
+      - asf-v6
+    paths:
+      - 'ASFFreebiesPlugin/**'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'ArchiSteamFarm'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build both zips and write the notes as a workflow artifact, without publishing'
+        type: boolean
+        default: false
+      asf7_ref:
+        description: 'Branch or commit for the ASF 7 zip'
+        default: 'master'
+      asf6_ref:
+        description: 'Branch or commit for the ASF 6 zip'
+        default: 'asf-v6'
 
 permissions:
   contents: read
+
+# One release at a time, so pushes to both branches in quick succession are released in order
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      # Release numbers are v<SERIES>.<n>; n is one more than the highest existing v<SERIES>.* tag
+      SERIES: '0.8.0'
+      DRY_RUN: ${{ inputs.dry_run == true }}
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout ASF 7 Line
         uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.asf7_ref || 'master' }}
+          path: asf7
           fetch-depth: 0
           submodules: true
 
-      - name: Check Version
-        id: versioning
-        run: |
-          VERSION=$(sed -n 's:.*<Version>\([0-9.]*\)</Version>.*:\1:p' Directory.Build.props | head -n 1)
-          ASF=$(sed -n 's:.*<Version>\([0-9.]*\)</Version>.*:\1:p' ArchiSteamFarm/Directory.Build.props | head -n 1)
-          if [ -z "$VERSION" ] || [ -z "$ASF" ]; then echo "::error::No <Version> or ASF version"; exit 1; fi
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "::error::Tag v$VERSION already exists; raise <Version> in Directory.Build.props"; exit 1
-          fi
-          { echo "VERSION=$VERSION"; echo "ASF=$ASF"; echo "TAG_NAME=v$VERSION"; } >> "$GITHUB_OUTPUT"
+      - name: Checkout ASF 6 Line
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.asf6_ref || 'asf-v6' }}
+          path: asf6
+          fetch-depth: 0
+          submodules: true
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
+          # SDK 11 builds both lines (net11.0 for ASF 7, net10.0 for ASF 6) and runs tools/TrimCheck
           dotnet-version: '11.0.x'
 
+      - name: Work Out the Release
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          # A line reading just "[skip release]" in the pushed commit's message holds the release back, for example until
+          # the backport is merged too. Only a whole line counts, so a message that merely mentions it doesn't.
+          if [ "$EVENT" = push ] && printf '%s\n' "$HEAD_MESSAGE" | tr -d '\r' | grep -qxE '[[:space:]]*\[skip release\][[:space:]]*'; then
+            echo "Held by a [skip release] line in the commit message; run this workflow by hand to release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Every zip name already released: a line whose zip is among them hasn't changed
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].assets[].name' > released.txt
+          prop() { sed -n 's:.*<Version>\([0-9.]*\)</Version>.*:\1:p' "$1" | head -n 1; }
+          ANY=false
+          for LINE in asf7 asf6; do
+            VERSION=$(prop "$LINE/Directory.Build.props")
+            ASF=$(git -C "$LINE/ArchiSteamFarm" describe --tags --exact-match 2>/dev/null || prop "$LINE/ArchiSteamFarm/Directory.Build.props")
+            if [ -z "$VERSION" ] || [ -z "$ASF" ]; then echo "::error::$LINE: no <Version> or ASF version"; exit 1; fi
+            ZIP="ASFFreebiesPlugin-$VERSION-ASF-$ASF.zip"
+            if grep -qxF "$ZIP" released.txt; then CHANGED=false; else CHANGED=true; ANY=true; fi
+            echo "$LINE: $ZIP (changed: $CHANGED)"
+            { echo "${LINE}_version=$VERSION"; echo "${LINE}_asf=$ASF"; echo "${LINE}_zip=$ZIP"; echo "${LINE}_changed=$CHANGED"; } >> "$GITHUB_OUTPUT"
+          done
+          if [ "$ANY" = false ]; then
+            echo "Both zips are already released; nothing to do. Bump <Version> on the branch that changed to release it."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          LAST=$(git -C asf7 tag --list "v$SERIES.*" | sed "s/^v$SERIES\.//" | { grep -E '^[0-9]+$' || true; } | sort -n | tail -n 1)
+          NUMBER="$SERIES.$(( ${LAST:--1} + 1 ))"
+          echo "Release v$NUMBER"
+          echo "asf7_sha=$(git -C asf7 rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          { echo "release=true"; echo "number=$NUMBER"; } >> "$GITHUB_OUTPUT"
+
       - name: Test
-        run: dotnet test ASFFreebiesPlugin.Tests --nologo
+        if: steps.plan.outputs.release == 'true'
+        run: |
+          (cd asf7 && dotnet test ASFFreebiesPlugin.Tests --nologo)
+          (cd asf6 && dotnet test ASFFreebiesPlugin.Tests --nologo)
 
       - name: Build, Trim Check and Package
+        if: steps.plan.outputs.release == 'true'
         run: |
-          bash tools/package.sh "${{ steps.versioning.outputs.ASF }}" win-x64
-          cd dist && sha256sum -- *.zip > sha256sums.txt
+          (cd asf7 && bash tools/package.sh "${{ steps.plan.outputs.asf7_asf }}" win-x64)
+          (cd asf6 && bash tools/package.sh "${{ steps.plan.outputs.asf6_asf }}" win-x64)
+          mkdir out
+          cp "asf7/dist/${{ steps.plan.outputs.asf7_zip }}" "asf6/dist/${{ steps.plan.outputs.asf6_zip }}" out/
 
       - name: Write Release Notes
-        shell: bash
+        if: steps.plan.outputs.release == 'true'
         env:
-          VERSION: ${{ steps.versioning.outputs.VERSION }}
-          ASF: ${{ steps.versioning.outputs.ASF }}
+          NUMBER: ${{ steps.plan.outputs.number }}
+          ASF7_VERSION: ${{ steps.plan.outputs.asf7_version }}
+          ASF7_ASF: ${{ steps.plan.outputs.asf7_asf }}
+          ASF7_ZIP: ${{ steps.plan.outputs.asf7_zip }}
+          ASF7_CHANGED: ${{ steps.plan.outputs.asf7_changed }}
+          ASF6_VERSION: ${{ steps.plan.outputs.asf6_version }}
+          ASF6_ASF: ${{ steps.plan.outputs.asf6_asf }}
+          ASF6_ZIP: ${{ steps.plan.outputs.asf6_zip }}
+          ASF6_CHANGED: ${{ steps.plan.outputs.asf6_changed }}
         run: |
-          # Title, how to install, files with checksums, then the changes since the previous
-          # release grouped by Conventional Commit type.
-          PREVIOUS=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
-          RANGE=${PREVIOUS:+$PREVIOUS..}HEAD
-          TYPES="feat|fix|perf|style|docs|test|build|ci|chore|refactor"
-          section() {
-            local title="$1" pattern="$2" lines
-            lines=$(git log "$RANGE" --format='- %s (%h)' | grep -E "^- ($pattern)(\(|:)" || true)
-            if [ -n "$lines" ]; then printf '### %s\n\n%s\n\n' "$title" "$lines"; fi
-          }
-          # Anything not written as a Conventional Commit
-          other() {
-            local lines
-            lines=$(git log "$RANGE" --format='- %s (%h)' | grep -vE "^- ($TYPES)(\(|:)" || true)
-            if [ -n "$lines" ]; then printf '### %s\n\n%s\n\n' "📦 Other changes" "$lines"; fi
-          }
+          (cd out && sha256sum *.zip > sha256sums.txt)
+          hash() { grep -F "  $1" out/sha256sums.txt | cut -d' ' -f1; }
 
-          {
-            echo "## ASF-Freebies $VERSION (for ArchiSteamFarm $ASF)"
+          # One section per line: its changes since its previous release (the asf<major>-<version> marker tag, or for the
+          # first combined release the last v* tag in that branch's history), grouped by Conventional Commit type
+          line_notes() {
+            local dir="$1" title="$2" version="$3" asf="$4" changed="$5" previous range
+            echo "## $title: ASF-Freebies $version (for ArchiSteamFarm $asf)"
             echo
-            echo "Extract the zip into \`plugins/ASFFreebiesPlugin\` in ASF's folder and restart ASF, then open **Freebies** in ASF's web interface. See the [installation guide](https://github.com/${{ github.repository }}/blob/master/docs/INSTALLATION_GUIDE.md) to install or update."
-            echo
-            echo "### Files"
-            echo
-            echo "| File | SHA-256 |"
-            echo "| :--- | :--- |"
-            grep -v ' sha256sums.txt$' dist/sha256sums.txt | while read -r hash file; do
-              echo "| \`$file\` | \`$hash\` |"
-            done
-            echo
+            if [ "$changed" != true ]; then
+              echo "Unchanged in this release: the zip is the same version as before, so installed copies don't update."
+              echo
+              return
+            fi
+            previous=$(git -C "$dir" describe --tags --abbrev=0 --match "$dir-*" HEAD 2>/dev/null || git -C "$dir" describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
+            range=${previous:+$previous..}HEAD
+            section() {
+              local heading="$1" pattern="$2" lines
+              lines=$(git -C "$dir" log "$range" --format='- %s (%h)' | grep -E "^- ($pattern)(\(|:)" || true)
+              if [ -n "$lines" ]; then printf '### %s\n\n%s\n\n' "$heading" "$lines"; fi
+            }
             section "✨ Features" "feat"
             section "🐛 Fixes" "fix"
             section "⚡ Performance" "perf"
             section "🎨 Style" "style"
             section "📝 Docs" "docs"
             section "🛠️ Build & CI" "test|build|ci|chore|refactor"
-            other
-          } > build_summary.md
-          cat build_summary.md
+          }
 
-      - name: Create Versioned GitHub Release
+          {
+            echo "Pick the zip for your ASF version (its name ends in \`-ASF-<ASF version>.zip\`). Extract it into \`plugins/ASFFreebiesPlugin\` in ASF's folder and restart ASF (or update an installed copy with \`updateplugins stable ASFFreebiesPlugin\`, which restarts it), then open **Freebies** in ASF's web interface. See the [installation guide](https://github.com/${{ github.repository }}/blob/master/docs/INSTALLATION_GUIDE.md)."
+            echo
+            echo "| Zip | For | SHA-256 |"
+            echo "| :--- | :--- | :--- |"
+            echo "| \`$ASF7_ZIP\` | ASF $ASF7_ASF | \`$(hash "$ASF7_ZIP")\` |"
+            echo "| \`$ASF6_ZIP\` | ASF $ASF6_ASF | \`$(hash "$ASF6_ZIP")\` |"
+            echo
+            line_notes asf7 "ASF 7" "$ASF7_VERSION" "$ASF7_ASF" "$ASF7_CHANGED"
+            line_notes asf6 "ASF 6" "$ASF6_VERSION" "$ASF6_ASF" "$ASF6_CHANGED"
+          } > out/release_notes.md
+          cat out/release_notes.md
+
+      - name: Keep the Dry Run's Files
+        if: steps.plan.outputs.release == 'true' && env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-v${{ steps.plan.outputs.number }}-dry-run
+          path: out/
+
+      - name: Create GitHub Release
+        if: steps.plan.outputs.release == 'true' && env.DRY_RUN != 'true'
         uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         with:
-          tag: ${{ steps.versioning.outputs.TAG_NAME }}
-          commit: ${{ github.sha }}
-          name: "Release ${{ steps.versioning.outputs.TAG_NAME }}"
-          bodyFile: "build_summary.md"
-          artifacts: "dist/*.zip,dist/sha256sums.txt"
-          # With immutable releases on, a published release can't take files, so create it as a
-          # draft, upload the files, then publish.
+          tag: v${{ steps.plan.outputs.number }}
+          # The release number is tagged on the ASF 7 line's commit; the ASF 6 line gets its own marker tag below
+          commit: ${{ steps.plan.outputs.asf7_sha }}
+          name: "Release v${{ steps.plan.outputs.number }}"
+          bodyFile: out/release_notes.md
+          artifacts: "out/*.zip,out/sha256sums.txt"
+          # Created as a draft, the zips and checksums uploaded, then published, so this also works with immutable
+          # releases (a published immutable release can't take files). Each number is released once.
           immutableCreate: true
           makeLatest: true
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Mark Each Line's Released Commit
+        if: steps.plan.outputs.release == 'true' && env.DRY_RUN != 'true'
+        run: |
+          # asf<major>-<version> marks where each line's release notes start next time
+          for LINE in asf7 asf6; do
+            VERSION=$(sed -n 's:.*<Version>\([0-9.]*\)</Version>.*:\1:p' "$LINE/Directory.Build.props" | head -n 1)
+            TAG="$LINE-$VERSION"
+            if ! git -C "$LINE" rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+              git -C "$LINE" tag "$TAG" HEAD
+              git -C "$LINE" push origin "refs/tags/$TAG"
+            fi
+          done

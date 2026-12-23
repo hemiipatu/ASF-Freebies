@@ -31,6 +31,18 @@ public sealed class PluginTests {
 	}
 
 	[TestMethod]
+	public void EachASFGetsItsOwnZipOfARelease() {
+		List<(string Name, Uri Url)> zips = [];
+
+		foreach (string name in new[] { "ASFFreebiesPlugin-7.1.0.6-ASF-7.0.0.12.zip", "ASFFreebiesPlugin-6.1.0.7-ASF-6.3.11.7.zip", "sha256sums.txt" }) {
+			zips.Add((name, new Uri("https://example.com/" + name)));
+		}
+
+		Assert.AreEqual(new Version(7, 1, 0, 6), FreebiesPlugin.PickZip(zips, new Version(7, 0, 0, 12))?.Version);
+		Assert.AreEqual(new Version(6, 1, 0, 7), FreebiesPlugin.PickZip(zips, new Version(6, 3, 11, 7))?.Version);
+	}
+
+	[TestMethod]
 	public void SavedStateReadsBack() {
 		SavedState state = new() { ChangeNumber = 5, CommunityLines = 6 };
 		state.Offers.Add(new Offer { Key = "sub/1", Name = "A", Tags = [1, 2] });
