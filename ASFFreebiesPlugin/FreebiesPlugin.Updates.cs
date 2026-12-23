@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Plugins.Interfaces;
@@ -28,13 +27,13 @@ internal sealed partial class FreebiesPlugin {
 	///     highest plugin version among the zips built for the ASF version being run (or being updated to), since ASF's trimmed
 	///     build only loads a plugin built for it. A line that didn't change has the installed version, so it isn't fetched again.
 	/// </summary>
-	async Task<Uri?> IPluginUpdates.GetTargetReleaseURL(Version asfVersion, string asfVariant, bool asfUpdate, EUpdateChannel updateChannel, bool forced, CancellationToken cancellationToken) {
+	async Task<Uri?> IPluginUpdates.GetTargetReleaseURL(Version asfVersion, string asfVariant, bool asfUpdate, GlobalConfig.EUpdateChannel updateChannel, bool forced) {
 		ArgumentNullException.ThrowIfNull(asfVersion);
 		ArgumentException.ThrowIfNullOrEmpty(asfVariant);
 
-		bool stable = updateChannel != EUpdateChannel.PreRelease;
+		bool stable = updateChannel != GlobalConfig.EUpdateChannel.PreRelease;
 
-		ImmutableList<ReleaseResponse>? releases = await GitHubService.GetReleases(RepositoryName, 20, cancellationToken).ConfigureAwait(false);
+		ImmutableList<ReleaseResponse>? releases = await GitHubService.GetReleases(RepositoryName, 20).ConfigureAwait(false);
 
 		if (releases == null) {
 			ASF.ArchiLogger.LogGenericWarning($"{Name}: couldn't read the releases of {RepositoryName}");
@@ -82,7 +81,7 @@ internal sealed partial class FreebiesPlugin {
 	///     ASF moves everything in the plugin folder to "_old" before copying the new files in, and deletes "_old" at the next
 	///     start. Rules and history live in the plugin folder, so copy them back before ASF restarts.
 	/// </summary>
-	public Task OnPluginUpdateFinished(CancellationToken cancellationToken = default) {
+	public Task OnPluginUpdateFinished() {
 		string oldData = Path.Join(PluginDirectory, UpdateBackupDirectory, Storage.FolderName);
 
 		if (!Directory.Exists(oldData)) {

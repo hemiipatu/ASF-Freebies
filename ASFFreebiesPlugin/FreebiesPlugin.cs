@@ -5,7 +5,6 @@ using System.Composition;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading;
 using System.Threading.Tasks;
 using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Plugins.Interfaces;
@@ -16,7 +15,7 @@ namespace ASFFreebiesPlugin;
 
 /// <summary>Finds free-to-keep games and DLC on Steam and claims them for ASF's bots.</summary>
 [Export(typeof(IPlugin))]
-internal sealed partial class FreebiesPlugin : IASF, IBotCommand, IBotSteamClient, IGitHubPluginUpdates, ISteamPICSChanges, IWebInterface {
+internal sealed partial class FreebiesPlugin : IASF, IBotCommand2, IBotSteamClient, IGitHubPluginUpdates, ISteamPICSChanges, IWebInterface {
 	[JsonInclude]
 	public string Name => nameof(FreebiesPlugin);
 
@@ -34,14 +33,14 @@ internal sealed partial class FreebiesPlugin : IASF, IBotCommand, IBotSteamClien
 
 	private static string PluginDirectory => Path.GetDirectoryName(typeof(FreebiesPlugin).Assembly.Location) ?? "";
 
-	public Task OnLoaded(CancellationToken cancellationToken = default) {
+	public Task OnLoaded() {
 		ASF.ArchiLogger.LogGenericInfo($"{Name} {Version} loaded. Send \"freehelp\" for its commands. Web page: {WebPath}");
 
 		return Task.CompletedTask;
 	}
 
 	/// <summary>Runs once every plugin has loaded and before ASF starts its web server or any bot.</summary>
-	public Task OnASFInit(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null, CancellationToken cancellationToken = default) {
+	public Task OnASFInit(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null) {
 		AsfUiMenu.Generate();
 		Engine.Start(PluginDirectory);
 
@@ -51,7 +50,7 @@ internal sealed partial class FreebiesPlugin : IASF, IBotCommand, IBotSteamClien
 	internal static SteamService? ServiceOf(Bot bot) => Services.TryGetValue(bot.BotName, out SteamService? service) ? service : null;
 
 	/// <summary>Gives each bot's connection to Steam the handler that reads library collections.</summary>
-	public Task<IReadOnlyCollection<ClientMsgHandler>?> OnBotSteamHandlersInit(Bot bot, CancellationToken cancellationToken = default) {
+	public Task<IReadOnlyCollection<ClientMsgHandler>?> OnBotSteamHandlersInit(Bot bot) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		SteamService service = new();
@@ -60,11 +59,11 @@ internal sealed partial class FreebiesPlugin : IASF, IBotCommand, IBotSteamClien
 		return Task.FromResult<IReadOnlyCollection<ClientMsgHandler>?>([service]);
 	}
 
-	public Task OnBotSteamCallbacksInit(Bot bot, CallbackManager callbackManager, CancellationToken cancellationToken = default) => Task.CompletedTask;
+	public Task OnBotSteamCallbacksInit(Bot bot, CallbackManager callbackManager) => Task.CompletedTask;
 
-	public Task<uint> GetPreferredChangeNumberToStartFrom(CancellationToken cancellationToken = default) => Task.FromResult(Engine.ChangeNumber);
+	public Task<uint> GetPreferredChangeNumberToStartFrom() => Task.FromResult(Engine.ChangeNumber);
 
-	public Task OnPICSChanges(uint currentChangeNumber, IReadOnlyDictionary<uint, SteamApps.PICSChangesCallback.PICSChangeData> appChanges, IReadOnlyDictionary<uint, SteamApps.PICSChangesCallback.PICSChangeData> packageChanges, CancellationToken cancellationToken = default) {
+	public Task OnPICSChanges(uint currentChangeNumber, IReadOnlyDictionary<uint, SteamApps.PICSChangesCallback.PICSChangeData> appChanges, IReadOnlyDictionary<uint, SteamApps.PICSChangesCallback.PICSChangeData> packageChanges) {
 		ArgumentNullException.ThrowIfNull(packageChanges);
 
 		Engine.OnFeed(currentChangeNumber, packageChanges.Keys);
@@ -73,7 +72,7 @@ internal sealed partial class FreebiesPlugin : IASF, IBotCommand, IBotSteamClien
 	}
 
 	/// <summary>The feed can't go back that far any more: carry on from here. The store search still finds running offers.</summary>
-	public Task OnPICSChangesRestart(uint currentChangeNumber, CancellationToken cancellationToken = default) {
+	public Task OnPICSChangesRestart(uint currentChangeNumber) {
 		Engine.OnFeed(currentChangeNumber, []);
 
 		return Task.CompletedTask;

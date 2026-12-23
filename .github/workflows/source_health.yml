@@ -61,7 +61,7 @@ jobs:
               ('Steam store items', 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=%7B%22ids%22%3A%5B%7B%22appid%22%3A440%7D%5D%2C%22context%22%3A%7B%22language%22%3A%22english%22%2C%22country_code%22%3A%22GB%22%7D%7D', '"store_items"'),
               ('Community list (ASFinfo)', 'https://gist.githubusercontent.com/C4illin/e8c5cf365d816f2640242bf01d8d3675/raw/Steam%20Codes', 'a/'),
               ('Key giveaways (GamerPower)', 'https://www.gamerpower.com/api/giveaways?platform=steam', '"gamerpower_url"'),
-              ('ASF release for the trim check', 'https://github.com/JustArchiNET/ArchiSteamFarm/releases/download/7.0.0.12/ASF-win-x64.zip', None),
+              ('ASF release for the trim check', 'https://github.com/JustArchiNET/ArchiSteamFarm/releases/download/6.3.11.7/ASF-win-x64.zip', None),
           ]
 
           headers = {'User-Agent': 'Mozilla/5.0 (ASF-FreebiesHealthCheck/1.0)'}

@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Serialization;
-using System.Threading;
 using System.Threading.Tasks;
 using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Plugins.Interfaces;
@@ -44,7 +43,7 @@ internal sealed class AsfUiMenu : IWebInterface {
 
 	private static string PluginDirectory => Path.GetDirectoryName(typeof(AsfUiMenu).Assembly.Location) ?? "";
 
-	public Task OnLoaded(CancellationToken cancellationToken = default) => Task.CompletedTask;
+	public Task OnLoaded() => Task.CompletedTask;
 
 	/// <summary>Called when every plugin has loaded, so ASF-SAM's copy (if any) is already there.</summary>
 	internal static void Generate() {

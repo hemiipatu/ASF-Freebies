@@ -9,7 +9,7 @@ the plugin package (`plugins/ASFFreebiesPlugin/`).
 ## 1. ASF-ui
 
 - **Project:** ASF-ui, the web interface of ArchiSteamFarm, by JustArchiNET and contributors,
-  https://github.com/JustArchiNET/ASF-ui (the build bundled with ArchiSteamFarm 7.0.0.12)
+  https://github.com/JustArchiNET/ASF-ui (the build bundled with ArchiSteamFarm 6.3.11.7)
 - **Licence:** Apache License 2.0, full text in [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt)
 - **NOTICE file:** ASF-ui does not ship a NOTICE file, so there is no NOTICE text to reproduce.
 - **Used in this project (copied and modified):**

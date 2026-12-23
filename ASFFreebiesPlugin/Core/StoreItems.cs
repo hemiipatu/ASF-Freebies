@@ -206,7 +206,10 @@ internal static class StoreItems {
 
 	internal static bool TryGet(JsonElement element, string name, out JsonElement value) {
 		if (element.ValueKind == JsonValueKind.Object) {
-			return element.TryGetProperty(name, out value);
+			// JsonElement.TryGetProperty is dropped from ASF 6's trimmed build; like it, the last of several with the same name counts
+			value = element.EnumerateObject().LastOrDefault(property => string.Equals(property.Name, name, StringComparison.Ordinal)).Value;
+
+			return value.ValueKind != JsonValueKind.Undefined;
 		}
 
 		value = default(JsonElement);

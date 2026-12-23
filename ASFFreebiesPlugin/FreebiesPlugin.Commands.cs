@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using ArchiSteamFarm.Steam;
 using ArchiSteamFarm.Steam.Interaction;
@@ -16,7 +15,7 @@ internal sealed partial class FreebiesPlugin {
 	private const int HistoryDefault = 10;
 	private const int HistoryMost = 50;
 
-	public async Task<string?> OnBotCommand(Bot bot, EBotUserAccess access, string message, string[] args, ulong steamID = 0, CancellationToken cancellationToken = default) {
+	public async Task<string?> OnBotCommand(Bot bot, EAccess access, string message, string[] args, ulong steamID = 0) {
 		ArgumentNullException.ThrowIfNull(bot);
 		ArgumentNullException.ThrowIfNull(args);
 
@@ -30,7 +29,7 @@ internal sealed partial class FreebiesPlugin {
 		}
 	}
 
-	private async Task<string?> HandleCommand(Bot bot, EBotUserAccess access, string[] args, ulong steamID) {
+	private async Task<string?> HandleCommand(Bot bot, EAccess access, string[] args, ulong steamID) {
 		if (args.Length == 0) {
 			return null;
 		}
@@ -39,9 +38,9 @@ internal sealed partial class FreebiesPlugin {
 
 		switch (command) {
 			case "FREEHELP":
-				return access >= EBotUserAccess.FamilySharing ? bot.Commands.FormatBotResponse(Help()) : null;
+				return access >= EAccess.FamilySharing ? bot.Commands.FormatBotResponse(Help()) : null;
 			case "FREECHECK":
-				return access >= EBotUserAccess.Master ? bot.Commands.FormatBotResponse(await CheckNow().ConfigureAwait(false)) : null;
+				return access >= EAccess.Master ? bot.Commands.FormatBotResponse(await CheckNow().ConfigureAwait(false)) : null;
 			case "FREECOLLECTIONS":
 				return args.Length <= 2 ? await ForBots(bot, access, steamID, args.Length == 2 ? args[1] : null, ListCollections).ConfigureAwait(false) : Usage(bot, access, $"{args[0]} [Bots]");
 			case "FREECOLLECT":
@@ -93,23 +92,23 @@ internal sealed partial class FreebiesPlugin {
 		}
 	);
 
-	private static string? Usage(Bot bot, EBotUserAccess access, string usage) => access >= EBotUserAccess.Master ? bot.Commands.FormatBotResponse($"Usage: {usage}") : null;
+	private static string? Usage(Bot bot, EAccess access, string usage) => access >= EAccess.Master ? bot.Commands.FormatBotResponse($"Usage: {usage}") : null;
 
 	/// <summary>Runs a command for the bots named, or for the bot that received it, checking access to each.</summary>
-	private static async Task<string?> ForBots(Bot bot, EBotUserAccess access, ulong steamID, string? botNames, Func<Bot, Task<string>> run) {
+	private static async Task<string?> ForBots(Bot bot, EAccess access, ulong steamID, string? botNames, Func<Bot, Task<string>> run) {
 		if (botNames == null) {
-			return access >= EBotUserAccess.Master ? bot.Commands.FormatBotResponse(await run(bot).ConfigureAwait(false)) : null;
+			return access >= EAccess.Master ? bot.Commands.FormatBotResponse(await run(bot).ConfigureAwait(false)) : null;
 		}
 
 		HashSet<Bot>? bots = Bot.GetBots(botNames);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return access >= EBotUserAccess.Owner ? Commands.FormatStaticResponse($"Couldn't find any bot named {botNames}.") : null;
+			return access >= EAccess.Owner ? Commands.FormatStaticResponse($"Couldn't find any bot named {botNames}.") : null;
 		}
 
 		List<string> responses = [];
 
-		foreach (Bot target in bots.Where(target => Commands.GetProxyAccess(target, access, steamID) >= EBotUserAccess.Master)) {
+		foreach (Bot target in bots.Where(target => Commands.GetProxyAccess(target, access, steamID) >= EAccess.Master)) {
 			responses.Add(target.Commands.FormatBotResponse(await run(target).ConfigureAwait(false)));
 		}
 
@@ -252,7 +251,7 @@ internal sealed partial class FreebiesPlugin {
 		return text.ToString();
 	}
 
-	private static async Task<string?> History(Bot bot, EBotUserAccess access, string[] args, ulong steamID) {
+	private static async Task<string?> History(Bot bot, EAccess access, string[] args, ulong steamID) {
 		int count = HistoryDefault;
 		string? botNames = null;
 
