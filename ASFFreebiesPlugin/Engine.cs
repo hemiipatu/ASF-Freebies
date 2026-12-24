@@ -326,30 +326,40 @@ internal static class Engine {
 
 	private static async Task WorkCore(Bot bot, Runtime runtime) {
 		long now = Now;
+		bool refresh;
+		Offer? offer = null;
 
 		lock (Sync) {
 			if (State.Offers.Count == 0) {
 				return;
 			}
 
+			if ((runtime.Account != null) && ((offer = NextFor(bot.BotName, now)) == null)) {
+				return;
+			}
+
 			// The store page is only asked when there is something to decide, and at most hourly
-			bool stale = (runtime.Account == null) || ((runtime.AccountAt < now - AccountMaxAgeSeconds) && (NextFor(bot.BotName, now) != null));
+			refresh = (offer == null) || (runtime.AccountAt < now - AccountMaxAgeSeconds);
 
-			if (!stale && ((NextFor(bot.BotName, now) == null) || (PauseOf(bot, now).Text.Length > 0) || (runtime.NextClaim > now))) {
-				return;
-			}
+			if (refresh) {
+				if (runtime.AccountTriedAt > now - AccountRetrySeconds) {
+					return;
+				}
 
-			if (stale && (runtime.AccountTriedAt > now - AccountRetrySeconds)) {
-				return;
-			}
+				runtime.AccountTriedAt = now;
+			} else {
+				if ((runtime.NextClaim > now) || (PauseOf(bot, now).Text.Length > 0)) {
+					return;
+				}
 
-			if (!stale) {
+				// Counted before sending: Steam counts refused claims too, and a crash mustn't lose the count
 				runtime.NextClaim = now + ClaimGapSeconds;
+				RecordOf(bot.BotName).Attempts.Add(now);
+				Dirty = true;
 			}
 		}
 
-		if ((runtime.Account == null) || (runtime.AccountAt < now - AccountMaxAgeSeconds)) {
-			runtime.AccountTriedAt = now;
+		if (refresh || (offer == null)) {
 			AccountData? account = await Accounts.Load(bot).ConfigureAwait(false);
 
 			lock (Sync) {
@@ -360,20 +370,6 @@ internal static class Engine {
 			}
 
 			return; // decide again on the next tick, with fresh data
-		}
-
-		Offer? offer;
-
-		lock (Sync) {
-			offer = NextFor(bot.BotName, now);
-
-			if (offer == null) {
-				return;
-			}
-
-			// Counted before sending: Steam counts refused claims too, and a crash mustn't lose the count
-			RecordOf(bot.BotName).Attempts.Add(now);
-			Dirty = true;
 		}
 
 		SaveIfDirty();
@@ -494,18 +490,8 @@ internal static class Engine {
 	}
 
 	// Playtests can have limited places, so only one bot asks for them
-	private static bool PlaytestsTaken(string botName) {
-		string? first = null;
-
-		foreach (string name in BotNames()) {
-			ClaimRules rules = RulesOf(name);
-
-			if (rules is { Enabled: true, Playtests: true }) {
-				first = name;
-
-				break;
-			}
-		}
+	private static bool PlaytestsTaken(string botName, IEnumerable<string> names) {
+		string? first = names.FirstOrDefault(static name => RulesOf(name) is { Enabled: true, Playtests: true });
 
 		return (first != null) && !string.Equals(first, botName, StringComparison.OrdinalIgnoreCase);
 	}
@@ -517,23 +503,29 @@ internal static class Engine {
 		return names;
 	}
 
-	private static Decision DecisionFor(string botName, Offer offer, long now) => Decisions.Decide(offer, RulesOf(botName), MarkOf(RecordOf(botName), offer.Key), RuntimeOf(botName).Account, PlaytestsTaken(botName), now);
-
-	private static List<(Offer Offer, Mark? Mark)> QueueOf(string botName, long now) {
+	// Every offer with what the bot thinks of it, looking up what they all share only once
+	private static IEnumerable<(Offer Offer, Mark? Mark, Decision Decision)> DecisionsFor(string botName, IEnumerable<string> names, long now) {
 		BotRecord record = RecordOf(botName);
-		List<(Offer Offer, Mark? Mark)> queue = [];
+		ClaimRules rules = RulesOf(botName);
+		AccountData? account = RuntimeOf(botName).Account;
+		bool playtestsTaken = PlaytestsTaken(botName, names);
 
-		foreach (Offer offer in State.Offers.Where(offer => DecisionFor(botName, offer, now).State == Decision.Queued)) {
-			queue.Add((offer, MarkOf(record, offer.Key)));
+		foreach (Offer offer in State.Offers) {
+			Mark? mark = MarkOf(record, offer.Key);
+
+			yield return (offer, mark, Decisions.Decide(offer, rules, mark, account, playtestsTaken, now));
 		}
+	}
 
+	private static List<(Offer Offer, Mark? Mark)> QueueOf(IEnumerable<(Offer Offer, Mark? Mark, Decision Decision)> decisions) {
+		List<(Offer Offer, Mark? Mark)> queue = [.. decisions.Where(static entry => entry.Decision.State == Decision.Queued).Select(static entry => (entry.Offer, entry.Mark))];
 		queue.Sort(Decisions.Compare);
 
 		return queue;
 	}
 
 	private static Offer? NextFor(string botName, long now) {
-		foreach ((Offer offer, Mark? mark) in QueueOf(botName, now)) {
+		foreach ((Offer offer, Mark? mark) in QueueOf(DecisionsFor(botName, BotNames(), now))) {
 			if ((mark == null) || (mark.RetryAt <= now)) {
 				return offer;
 			}
@@ -569,34 +561,29 @@ internal static class Engine {
 			long now = Now;
 			List<BotView> bots = [];
 			List<string> names = BotNames();
+			Dictionary<Offer, List<OfferBotView>> decided = State.Offers.ToDictionary(static offer => offer, static _ => new List<OfferBotView>());
 
 			foreach (string name in names) {
 				Bot bot = Bot.BotsReadOnly![name];
+				BotRecord record = RecordOf(name);
+				List<(Offer Offer, Mark? Mark, Decision Decision)> decisions = [.. DecisionsFor(name, names, now)];
 				ClaimRules rules = RulesOf(name);
 				(string pause, long until) = PauseOf(bot, now);
 
 				bots.Add(
 					new BotView {
-						Name = name, Connected = bot.IsConnectedAndLoggedOn, Enabled = rules.Enabled, OwnRules = RecordOf(name).Rules != null,
-						Used = Pace.Used(RecordOf(name).Attempts, now), Limit = rules.Limit, Pause = pause, PauseUntil = until,
-						AccountKnown = RuntimeOf(name).Account != null, Queue = [.. QueueOf(name, now).Select(static entry => entry.Offer.Key)]
+						Name = name, Connected = bot.IsConnectedAndLoggedOn, Enabled = rules.Enabled, OwnRules = record.Rules != null,
+						Used = Pace.Used(record.Attempts, now), Limit = rules.Limit, Pause = pause, PauseUntil = until,
+						AccountKnown = RuntimeOf(name).Account != null, Queue = [.. QueueOf(decisions).Select(static entry => entry.Offer.Key)]
 					}
 				);
-			}
 
-			List<OfferView> offers = [];
-
-			foreach (Offer offer in State.Offers.OrderBy(static offer => offer.Ends == 0 ? long.MaxValue : offer.Ends).ThenByDescending(static offer => offer.FoundAt)) {
-				List<OfferBotView> decisions = [];
-
-				foreach (string name in names) {
-					Decision decision = DecisionFor(name, offer, now);
-					Mark? mark = MarkOf(RecordOf(name), offer.Key);
-					decisions.Add(new OfferBotView { Bot = name, State = decision.State, Reason = decision.Reason, RetryAt = mark?.State == Mark.Retry ? mark.RetryAt : 0 });
+				foreach ((Offer offer, Mark? mark, Decision decision) in decisions) {
+					decided[offer].Add(new OfferBotView { Bot = name, State = decision.State, Reason = decision.Reason, RetryAt = mark?.State == Mark.Retry ? mark.RetryAt : 0 });
 				}
-
-				offers.Add(new OfferView { Offer = offer, Bots = decisions });
 			}
+
+			List<OfferView> offers = [.. State.Offers.OrderBy(static offer => offer.Ends == 0 ? long.MaxValue : offer.Ends).ThenByDescending(static offer => offer.FoundAt).Select(offer => new OfferView { Offer = offer, Bots = decided[offer] })];
 
 			return new Overview {
 				Now = now, LastCheck = LastCheck, NextCheck = NextCheck, Checking = Volatile.Read(ref Checking) != 0, Errors = SourceErrors,
