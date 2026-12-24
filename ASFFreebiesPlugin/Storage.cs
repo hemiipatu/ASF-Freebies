@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using ArchiSteamFarm.Core;
@@ -24,19 +25,7 @@ internal static class Storage {
 	internal static string? Folder { get; private set; }
 
 	internal static (SavedSettings Settings, SavedState State) Open(string pluginDirectory) {
-		// Prefer the plugin folder; fall back to %LOCALAPPDATA% when ASF can't write there (e.g. under Program Files)
-		string[] candidates = [
-			Path.Join(pluginDirectory, FolderName),
-			Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), nameof(ASFFreebiesPlugin), FolderName)
-		];
-
-		foreach (string candidate in candidates) {
-			if (IsWritable(candidate)) {
-				Folder = candidate;
-
-				break;
-			}
-		}
+		Folder = Candidates(pluginDirectory, FolderName).FirstOrDefault(IsWritable);
 
 		if (Folder == null) {
 			ASF.ArchiLogger.LogGenericWarning($"{nameof(FreebiesPlugin)}: no writable folder, so rules and history are lost when ASF stops");
@@ -46,6 +35,12 @@ internal static class Storage {
 
 		return (Load<SavedSettings>(SettingsFile), Load<SavedState>(StateFile));
 	}
+
+	/// <summary>Where a folder of the plugin's can be: with the plugin, or in %LOCALAPPDATA% when ASF can't write there (e.g. under Program Files).</summary>
+	internal static string[] Candidates(string pluginDirectory, string folder) => [
+		Path.Join(pluginDirectory, folder),
+		Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), nameof(ASFFreebiesPlugin), folder)
+	];
 
 	internal static void Save(SavedSettings settings) => Write(SettingsFile, settings.ToJsonText(true));
 	internal static void Save(SavedState state) => Write(StateFile, state.ToJsonText());
@@ -69,7 +64,7 @@ internal static class Storage {
 			Directory.CreateDirectory(directory);
 
 			if (!File.Exists(path)) {
-				WriteFile(path, text);
+				WriteFile(path, Encoding.UTF8.GetBytes(text));
 			}
 
 			return true;
@@ -121,7 +116,7 @@ internal static class Storage {
 
 			string path = Path.Join(Folder, file);
 			try {
-				WriteFile(path, text);
+				WriteFile(path, Encoding.UTF8.GetBytes(text));
 				Written[file] = text;
 			} catch (Exception e) when (IsFileError(e)) {
 				Written.Remove(file);
@@ -133,9 +128,9 @@ internal static class Storage {
 	/// <summary>True for what reading and writing files can run into: a full or missing disk, a file in use, no access.</summary>
 	internal static bool IsFileError(Exception e) => e is IOException or UnauthorizedAccessException;
 
-	private static void WriteFile(string path, string text) {
+	/// <summary>Replaces a file in one step, so a crash never leaves half of one.</summary>
+	internal static void WriteFile(string path, byte[] bytes) {
 		// File.WriteAllText is trimmed out of ASF's OS builds, so write through a FileStream
-		byte[] bytes = Encoding.UTF8.GetBytes(text);
 		string temp = path + ".tmp";
 
 		using (FileStream stream = new(temp, FileMode.Create, FileAccess.Write, FileShare.None)) {
