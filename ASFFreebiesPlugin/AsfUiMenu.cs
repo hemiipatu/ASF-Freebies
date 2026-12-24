@@ -60,12 +60,7 @@ internal sealed class AsfUiMenu : IWebInterface {
 
 			byte[] page = Encoding.UTF8.GetBytes(AddScript(File.ReadAllText(source), typeof(AsfUiMenu).Assembly.GetName().Version?.ToString() ?? "0"));
 
-			string[] candidates = [
-				Path.Join(PluginDirectory, Folder),
-				Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), nameof(ASFFreebiesPlugin), Folder)
-			];
-
-			GeneratedDirectory = candidates.FirstOrDefault(directory => TryWrite(directory, page));
+			GeneratedDirectory = Storage.Candidates(PluginDirectory, Folder).FirstOrDefault(directory => TryWrite(directory, page));
 
 			if (GeneratedDirectory == null) {
 				ASF.ArchiLogger.LogGenericWarning($"{nameof(FreebiesPlugin)}: no writable folder for the ASF-ui menu link.");
@@ -97,14 +92,7 @@ internal sealed class AsfUiMenu : IWebInterface {
 	private static bool TryWrite(string directory, byte[] page) {
 		try {
 			Directory.CreateDirectory(directory);
-			string target = Path.Join(directory, "index.html");
-			string temp = target + ".tmp";
-
-			using (FileStream stream = new(temp, FileMode.Create, FileAccess.Write, FileShare.None)) {
-				stream.Write(page, 0, page.Length);
-			}
-
-			File.Move(temp, target, true);
+			Storage.WriteFile(Path.Join(directory, "index.html"), page);
 
 			return true;
 		} catch (Exception e) when (Storage.IsFileError(e)) {
