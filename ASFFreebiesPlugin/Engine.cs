@@ -326,7 +326,6 @@ internal static class Engine {
 
 	private static async Task WorkCore(Bot bot, Runtime runtime) {
 		long now = Now;
-		bool refresh;
 		Offer? offer = null;
 
 		lock (Sync) {
@@ -339,14 +338,13 @@ internal static class Engine {
 			}
 
 			// The store page is only asked when there is something to decide, and at most hourly
-			refresh = (offer == null) || (runtime.AccountAt < now - AccountMaxAgeSeconds);
-
-			if (refresh) {
+			if ((offer == null) || (runtime.AccountAt < now - AccountMaxAgeSeconds)) {
 				if (runtime.AccountTriedAt > now - AccountRetrySeconds) {
 					return;
 				}
 
 				runtime.AccountTriedAt = now;
+				offer = null; // read the library first
 			} else {
 				if ((runtime.NextClaim > now) || (PauseOf(bot, now).Text.Length > 0)) {
 					return;
@@ -359,7 +357,7 @@ internal static class Engine {
 			}
 		}
 
-		if (refresh || (offer == null)) {
+		if (offer == null) {
 			AccountData? account = await Accounts.Load(bot).ConfigureAwait(false);
 
 			lock (Sync) {
