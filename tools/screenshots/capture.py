@@ -2,7 +2,9 @@
 """Takes the documentation screenshots from the demo server (demo_server.py) with Playwright: the ones the README and
 installation guide use, then the gallery (docs/GALLERY.md) in <output folder>/gallery.
 
-Usage: capture.py <base URL> <output folder>
+With "dark", it takes the same pictures in dark mode instead, for pages that match the reader's theme.
+
+Usage: capture.py <base URL> <output folder> [dark]
 """
 
 import json
@@ -14,6 +16,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1].rstrip("/")
 OUT = sys.argv[2]
+DARK = "dark" in sys.argv[3:]
 VIEWPORT = {"width": 1280, "height": 800}
 
 # Steam's CDN addresses the pages use, served from the demo server instead
@@ -51,7 +54,7 @@ def settle(page, ms=600):
     page.wait_for_timeout(ms)
 
 
-def new_context(browser, theme="blue", dark=False, viewport=None, scale=1, mobile=False):
+def new_context(browser, theme="blue", dark=DARK, viewport=None, scale=1, mobile=False):
     """A fresh browser profile with ASF-ui's theme and dark mode set, as ASF-ui's UI Config saves them."""
     context = browser.new_context(
         viewport=viewport or VIEWPORT, device_scale_factor=scale, is_mobile=mobile, has_touch=mobile,
@@ -115,13 +118,14 @@ def docs(browser):
 
 
 def gallery(browser):
-    context = new_context(browser, dark=True)
-    page, frame = open_page(context)
-    shot(page, "gallery/dark-free-now")
-    frame.locator("[data-tab=rules]").click()
-    settle(page)
-    full(page, frame, "gallery/dark-rules")
-    context.close()
+    if not DARK:
+        context = new_context(browser, dark=True)
+        page, frame = open_page(context)
+        shot(page, "gallery/dark-free-now")
+        frame.locator("[data-tab=rules]").click()
+        settle(page)
+        full(page, frame, "gallery/dark-rules")
+        context.close()
 
     context = new_context(browser, theme="purple")
     page, frame = open_page(context, "queue")

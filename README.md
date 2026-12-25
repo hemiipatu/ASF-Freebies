@@ -272,6 +272,8 @@ The ASF submodule is pinned to the `7.0.0.12` tag; the `asf-v6` branch pins `6.3
 
 ### Screenshots
 
+`docs/images/dark/` holds the same pictures in dark mode, for the website. `THEMES=dark` or `THEMES=light` in front of the command below takes only one set.
+
 The screenshots in `docs/images/` use made-up bots, games and prices from a demo server.
 The [Gallery](docs/GALLERY.md)'s own are in `docs/images/gallery/`. After a change to the page,
 retake them with:
@@ -297,6 +299,7 @@ tools/screenshots/take.sh
 | `.github/dependabot.yml` | Weekly GitHub Actions updates | All |
 | `docs/INSTALLATION_GUIDE.md` | Installation instructions | All |
 | `docs/GALLERY.md` | Screenshots of every part of the project | All |
+| `docs/site/` | Text for the project's [website](https://hemiipatu.github.io/) | All |
 | `docs/design.md` | What the plugin relies on in ASF, ASF-ui and Steam | All |
 | `CONTRIBUTING.md` | Commit message and release conventions | All |
 | `SECURITY.md` | How to report a vulnerability privately | All |
