@@ -86,7 +86,7 @@ It follows ASF-ui's theme colour, too.
 
 ### In ASF-ui's console, or by Steam chat
 
-![ASF-ui's Commands page: help freeclaim, freelist Alpha and its answer, and Tab completion for freequeue](images/commands.png)
+![ASF-ui's Commands page: freelist Alpha lists offers, and a freeclaim command being typed shows the offers Alpha can claim under it](images/commands.png)
 
 ---
 

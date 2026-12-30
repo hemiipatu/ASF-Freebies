@@ -4,7 +4,7 @@
 // Loaded into ASF-ui's page by ASFFreebiesPlugin. Adds:
 //  - a "Freebies" entry in the side menu that shows the page inside ASF-ui's content area (URL hash #freebies)
 //  - a side menu with one group open at a time, and UI Config settings for plugin pages (see the end of this file)
-//  - its commands in the Commands page's Tab autocomplete, "help <command>" and "commands" list
+//  - its commands in the Commands page's "help <command>" and "commands" list, with matches as you type (commands.js)
 // Works beside ASF-SAM's script: each only reacts to its own hash and treats the other's entry as any other page.
 // Everything is best effort: if ASF-ui's markup isn't what we expect, nothing is changed.
 (() => {
@@ -209,22 +209,8 @@
 		if (isOurs()) link.classList.add("freebies-active");
 	}
 
-	// ---------- Commands page autocomplete ----------
-	// ASF-ui builds its command list from the wiki's Commands table (asfCommands on the Commands page component,
-	// "command" holding the name and parameters as in the wiki). [Bots] also gets ASF-ui's bot name completion.
-	const FREEBIES_COMMANDS = [
-		{ command: "freehelp", access: "FamilySharing", description: "Lists ASF-Freebies' commands." },
-		{ command: "freelist [Bots]", access: "Master", description: "Lists offers that are free now and what happens to each for the given bot instances." },
-		{ command: "freequeue [Bots]", access: "Master", description: "Shows what the given bot instances will claim, and whether they are waiting." },
-		{ command: "freeclaim [Bots] <IDs>", access: "Master", description: "Claims listed offers first for the given bot instances, whatever the rules say. IDs are AppIDs or sub/ID, separated by commas." },
-		{ command: "freeadd [Bots] <IDs>", access: "Master", description: "Adds free games by AppID, sub/ID or store link and queues them for the given bot instances." },
-		{ command: "freeskip [Bots] <IDs>", access: "Master", description: "Leaves listed offers out for the given bot instances." },
-		{ command: "freehistory [Bots] [Count]", access: "Master", description: "Shows what the given bot instances claimed, latest first." },
-		{ command: "freecollections [Bots]", access: "Master", description: "Lists the library's collections, and how many games each has." },
-		{ command: "freecollect [Bots] <AppIDs>", access: "Master", description: "Adds games you already have to the collections named in Rules." },
-		{ command: "freerepair [Bots]", access: "Master", description: "Repairs collections saved by version 7.1.0.1, which the Steam app can't read." },
-		{ command: "freecheck", access: "Master", description: "Looks for new offers now." },
-	];
+	// ---------- Commands page ----------
+	// commands.js holds the command list and the matches under the input
 	const isOurCommand = (entry) => entry && typeof entry.command === "string" && entry.command.split(" ")[0] === "freehelp";
 
 	// The Commands page component: the Vue 2 instance on its <main>, or a component sharing that element
@@ -244,13 +230,14 @@
 	const watched = new WeakSet();
 	function addCommands() {
 		const element = document.querySelector(".app main.commands");
-		if (!element) return;
+		if (!element || !window.FreebiesCommands) return;
 		const vm = commandsComponent(element);
 		if (!vm || watched.has(vm) || typeof vm.$watch !== "function") return;
 		watched.add(vm);
 		vm.$watch("asfCommands", (list) => {
-			if (Array.isArray(list) && !list.some(isOurCommand)) vm.asfCommands = list.concat(FREEBIES_COMMANDS);
+			if (Array.isArray(list) && !list.some(isOurCommand)) vm.asfCommands = list.concat(window.FreebiesCommands.COMMANDS);
 		}, { immediate: true });
+		window.FreebiesCommands.attach(vm, basePath());
 	}
 
 	// Any other side-menu click leaves the Freebies view (ASF-ui may not change the URL if it's already on that page)
@@ -344,6 +331,15 @@
 			} catch { /* leave ASF-ui alone */ }
 		});
 	}).observe(document.documentElement, { childList: true, subtree: true });
+
+	// Loaded beside this file, with its version. Optional: the rest works without it.
+	try {
+		const script = document.createElement("script");
+		const version = (document.currentScript && new URL(document.currentScript.src).searchParams.get("v")) || "";
+		script.src = `${basePath()}Freebies/commands.js?v=${encodeURIComponent(version)}`;
+		script.onload = () => { try { addCommands(); } catch { /* leave ASF-ui alone */ } };
+		document.head.appendChild(script);
+	} catch { /* optional */ }
 
 	try {
 		addMenuLink();
