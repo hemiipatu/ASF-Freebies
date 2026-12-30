@@ -29,7 +29,7 @@ More screenshots, including dark mode, phones and skipped offers, are in the [Ga
 2. **Claims by your rules**: giveaways of paid games and DLC to start with; always-free games, demos and playtests if you want them; per bot if you like
 3. **Stays under Steam's limit** of about 30 claims in 90 minutes, takes the offers that end soonest first, and waits while you play on the account
 4. **Says why**: every skipped or failed offer has a plain reason, and **Claim anyway** overrides the rules
-5. **Adds chat and console commands** (`freelist`, `freeclaim`, `freeadd` and more), with Tab completion in ASF-ui
+5. **Adds chat and console commands** (`freelist`, `freeclaim`, `freeadd` and more), with matches as you type in ASF-ui
 6. **Fits ASF's side menu**: one group is open at a time, and the statistics always stay in view. **UI Config** can open ASF on Freebies (**Default page**) and list it inside the **Plugins** entry (**Plugin pages**)
 
 ## ⚙️ Requirements
@@ -65,7 +65,7 @@ For detailed platform-specific installation steps, see the [Installation Guide](
    [latest release](https://github.com/hemiipatu/ASF-Freebies/releases/latest), or [build it](#%EF%B8%8F-building).
 2. **Stop ASF.**
 3. **Extract the zip into `plugins\ASFFreebiesPlugin\`** in ASF's folder.
-4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.6 loaded`.
+4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.7 loaded`.
 5. **Open ASF's web interface** (`http://localhost:1242/`), press **Ctrl+F5** once, and choose **Freebies** in the side menu.
 
 > ⚠️ Claiming starts by itself about half a minute after ASF does, for giveaways of paid games and DLC. To look around
@@ -104,7 +104,11 @@ All commands but `freehelp` need **Master** access. Without `[Bots]` a command a
 
 IDs are separated by commas: `freeclaim Alpha 440,sub/12345`.
 
-![ASF-ui's Commands page: help freeclaim describes the command, freelist Alpha lists offers, and freequeue A suggests Alpha](docs/images/commands.png)
+On ASF-ui's **Commands** page, matches show under the input as you type: commands, bots, and offers by ID or name for
+`freeclaim`, `freeskip` and `freecollect`. **Tab** takes the first, a click takes any and **Esc** hides them. The
+parameters show as a hint, and `help <command>` describes a command.
+
+![ASF-ui's Commands page: freelist Alpha lists offers, and a freeclaim command being typed shows the offers Alpha can claim under it](docs/images/commands.png)
 
 ## 🏗️ Architecture Diagram
 
