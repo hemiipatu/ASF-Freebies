@@ -37,6 +37,6 @@
 			<_FreebiesIndex>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/www/index.html'))</_FreebiesIndex>
 		</PropertyGroup>
 		<Error Condition="!$(_FreebiesAppJs.Contains('PAGE_VERSION = &quot;$(Version)&quot;'))" Text="www/app.js PAGE_VERSION must be $(Version)" />
-		<Error Condition="!$(_FreebiesIndex.Contains('app.js?v=$(Version)')) Or !$(_FreebiesIndex.Contains('style.css?v=$(Version)'))" Text="www/index.html asset versions must be ?v=$(Version)" />
+		<Error Condition="$(_FreebiesIndex.Replace('?v=$(Version)&quot;', '').Contains('?v='))" Text="every ?v= in www/index.html must be $(Version)" />
 	</Target>
 </Project>

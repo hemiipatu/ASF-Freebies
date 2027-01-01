@@ -171,7 +171,8 @@ Games that were claimed stay in the library.
 
 - **No installer:** everything is in the plugin's folder
 - **No credentials:** the plugin uses the bots' existing connections. The page uses ASF's IPC password, kept in your browser
-- **Network use:** Steam's store and change feed, the community list on GitHub, and GamerPower only if you switch it on
+- **Network use:** Steam's store and change feed, the community list and plugin updates on GitHub, and GamerPower only if you
+  switch it on. The page itself loads game pictures from Steam and, like ASF-ui, a font from Google Fonts
 
 To report a vulnerability privately, see the [Security Policy](../SECURITY.md).
 
@@ -193,4 +194,4 @@ If you encounter issues not covered here:
 
 ---
 
-**Last Updated:** December 2026
+**Last Updated:** January 2027

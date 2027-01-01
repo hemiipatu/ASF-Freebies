@@ -15,7 +15,7 @@ the plugin package (`plugins/ASFFreebiesPlugin/`).
 - **Used in this project (copied and modified):**
   - `ASFFreebiesPlugin/www/style.css`, part 1: ASF-ui's design tokens (CSS custom properties for colours, the six theme
     classes and dark mode), and its `.main-container`, `.container`, `.title`, `.subtitle`, `.button` family,
-    `.button-group`, `.form-item` family and breakpoints, copied from ASF-ui's compiled stylesheet with values
+    `.button-group`, `.form-item__input`, `.form-item__buttons` and breakpoints, copied from ASF-ui's compiled stylesheet with values
     unchanged; adapted for a standalone page
   - `ASFFreebiesPlugin/www/style.css`, tooltip section: ASF-ui's v-tooltip rules (`.tooltip`, `.tooltip-arrow`,
     `.tooltip-inner`, `x-placement`)
