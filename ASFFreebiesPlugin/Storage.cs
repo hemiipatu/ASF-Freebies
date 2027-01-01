@@ -141,6 +141,24 @@ internal static class Storage {
 		File.Move(temp, path, true);
 	}
 
+	/// <summary>Copies a folder with everything in it. A file already in the target was written later, so it stays.</summary>
+	internal static void CopyMissing(string source, string target) {
+		Directory.CreateDirectory(target);
+
+		// With a pattern: the overload without one is trimmed out of ASF's build
+		foreach (string file in Directory.GetFiles(source, "*")) {
+			string copy = Path.Join(target, Path.GetFileName(file));
+
+			if (!File.Exists(copy)) {
+				File.Copy(file, copy);
+			}
+		}
+
+		foreach (string folder in Directory.GetDirectories(source)) {
+			CopyMissing(folder, Path.Join(target, Path.GetFileName(folder)));
+		}
+	}
+
 	private static bool IsWritable(string directory) {
 		try {
 			Directory.CreateDirectory(directory);
