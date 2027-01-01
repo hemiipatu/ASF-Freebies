@@ -251,7 +251,7 @@ To report a vulnerability privately, see the [Security Policy](SECURITY.md).
 ### Automated Checks
 
 - CodeQL scans the code and GitHub Actions workflows on pushes, pull requests, and weekly.
-- A daily check opens an issue when ASF has a newer stable release than `master` targets, because ASF's plugin updater only installs a zip built for the exact ASF version running.
+- A daily check opens a pull request that moves `master` to ASF's newest stable release once the tests, build and trim check pass against it, or an issue if they don't, because ASF's plugin updater only installs a zip built for the exact ASF version running.
 - Each push to `master` or `asf-v6` that changes the plugin with a new `<Version>` builds one release with a zip for each ASF version (both branches) and their SHA-256 checksums; a line of its own reading `[skip release]` in the commit message holds it (see [CONTRIBUTING.md](CONTRIBUTING.md#releases)).
 - Dependabot keeps the GitHub Actions up to date weekly.
 
@@ -293,13 +293,14 @@ tools/screenshots/take.sh
 | `ASFFreebiesPlugin/` | The plugin and its page | All |
 | `ASFFreebiesPlugin.Tests/` | Tests | All |
 | `tools/package.sh` | Builds, checks and packages into `dist/` | Bash |
+| `tools/retarget.py` | Moves the plugin to another ASF release | Python 3 |
 | `tools/check-trim.sh`, `tools/TrimCheck/` | Checks the plugin against ASF's released build | Bash |
 | `tools/screenshots/` | Demo server and screenshot script | Bash |
 | `.github/workflows/ci.yml` | Tests, build, trim check and package | All |
 | `.github/workflows/release.yml` | Builds and publishes a release with a zip for each ASF version | All |
 | `.github/workflows/codeql.yml` | CodeQL security analysis | All |
 | `.github/workflows/issue_triage.yml` | Labels new bug reports | All |
-| `.github/workflows/source_health.yml` | Weekly check that every source answers; daily check for a new stable ASF release | All |
+| `.github/workflows/source_health.yml` | Weekly check that every source answers; daily retarget to a new stable ASF release | All |
 | `.github/dependabot.yml` | Weekly GitHub Actions updates | All |
 | `docs/INSTALLATION_GUIDE.md` | Installation instructions | All |
 | `docs/GALLERY.md` | Screenshots of every part of the project | All |

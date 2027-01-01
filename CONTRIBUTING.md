@@ -109,5 +109,5 @@ changes on either of them:
   notes as a workflow artifact without publishing.
 
 ASF installs a plugin update only when the zip was built for the ASF version it runs, so when ASF moves to a new stable
-release, check out its tag in `ArchiSteamFarm/`, update the version in the docs, run the trim check and release again. A
-daily check opens an issue when that is due.
+release, a daily check opens a pull request that targets it. Before merging, load the built plugin in ASF and retake the
+screenshots. To do it by hand, run `python3 tools/retarget.py <ASF version>`, the tests and `tools/package.sh`.
