@@ -711,6 +711,10 @@ internal static class Engine {
 
 	/// <summary>Adds an app or package by its ID and queues it for the bots. Returns what happened, for the user.</summary>
 	internal static async Task<(bool Success, string Message)> Add(IReadOnlyList<string> botNames, string text) {
+		if (botNames.Count == 0) {
+			return (false, "There are no bots.");
+		}
+
 		if (!Parsing.TryLicence(text, out bool isSub, out uint id)) {
 			return (false, $"\"{text}\" isn't an AppID, sub/ID or Steam store link.");
 		}

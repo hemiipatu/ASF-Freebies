@@ -65,7 +65,7 @@ For detailed platform-specific installation steps, see the [Installation Guide](
    [latest release](https://github.com/hemiipatu/ASF-Freebies/releases/latest), or [build it](#%EF%B8%8F-building).
 2. **Stop ASF.**
 3. **Extract the zip into `plugins\ASFFreebiesPlugin\`** in ASF's folder.
-4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.8 loaded`.
+4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.9 loaded`.
 5. **Open ASF's web interface** (`http://localhost:1242/`), press **Ctrl+F5** once, and choose **Freebies** in the side menu.
 
 > ⚠️ Claiming starts by itself about half a minute after ASF does, for giveaways of paid games and DLC. To look around

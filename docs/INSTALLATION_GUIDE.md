@@ -43,7 +43,7 @@ Download the latest release from the
 [releases page](https://github.com/hemiipatu/ASF-Freebies/releases/latest), or build it yourself (see
 [Building from Source](#️-building-from-source)).
 
-The zip's name ends in the ASF version it was built for, such as `ASFFreebiesPlugin-7.1.0.8-ASF-7.0.1.10.zip`.
+The zip's name ends in the ASF version it was built for, such as `ASFFreebiesPlugin-7.1.0.9-ASF-7.0.1.10.zip`.
 Each release has one zip per ASF version: take the one that matches yours (see
 [Which version do I need?](../README.md#which-version-do-i-need)).
 
@@ -98,7 +98,7 @@ Copy `dist/ASFFreebiesPlugin` into ASF's `plugins` folder.
 
 ### Check 1: It Loads
 
-ASF's log shows `FreebiesPlugin 7.1.0.8 loaded` and `added a Freebies link to ASF-ui's menu` (with `next to SAM` when ASF-SAM
+ASF's log shows `FreebiesPlugin 7.1.0.9 loaded` and `added a Freebies link to ASF-ui's menu` (with `next to SAM` when ASF-SAM
 is installed too).
 
 ### Check 2: It Finds Offers
@@ -118,13 +118,13 @@ Change something in **Rules** and restart ASF: it is still set. The last line of
 
 ASF can update the plugin from this repository's releases: send `updateplugins stable ASFFreebiesPlugin`, or add
 `ASFFreebiesPlugin` to **PluginsUpdateList** in ASF's config. It only installs a zip built for the ASF version you run, and
-your rules and history are kept.
+your rules, history and copies of collections are kept.
 
 By hand:
 
 1. Stop ASF
 2. Replace `ASFFreebiesPlugin.dll` and the `www` folder with the new ones
-3. **Keep** the `data` folder: it holds your rules and history
+3. **Keep** the `data` folder: it holds your rules, history and copies of collections
 
 ---
 
