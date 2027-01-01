@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
 using ArchiSteamFarm.Helpers.Json;
 using ASFFreebiesPlugin.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -40,6 +42,38 @@ public sealed class PluginTests {
 
 		Assert.AreEqual(new Version(7, 1, 0, 6), FreebiesPlugin.PickZip(zips, new Version(7, 0, 0, 12))?.Version);
 		Assert.AreEqual(new Version(6, 1, 0, 7), FreebiesPlugin.PickZip(zips, new Version(6, 3, 11, 7))?.Version);
+	}
+
+	[TestMethod]
+	public void AnUpdateKeepsEverythingInTheDataFolder() {
+		string root = Directory.CreateTempSubdirectory("freebies-").FullName;
+
+		try {
+			string old = Path.Join(root, "old");
+			string data = Path.Join(root, "data");
+			Directory.CreateDirectory(Path.Join(old, "collections"));
+			Directory.CreateDirectory(data);
+			File.WriteAllText(Path.Join(old, "settings.json"), "rules");
+			File.WriteAllText(Path.Join(old, "state.json"), "older");
+			File.WriteAllText(Path.Join(old, "collections", "Alpha-uc-1.json"), "copy");
+			File.WriteAllText(Path.Join(data, "state.json"), "newer");
+
+			Storage.CopyMissing(old, data);
+
+			Assert.AreEqual("rules", File.ReadAllText(Path.Join(data, "settings.json")));
+			Assert.AreEqual("newer", File.ReadAllText(Path.Join(data, "state.json")));
+			Assert.AreEqual("copy", File.ReadAllText(Path.Join(data, "collections", "Alpha-uc-1.json")));
+		} finally {
+			Directory.Delete(root, true);
+		}
+	}
+
+	[TestMethod]
+	public async Task AddingWithoutBotsSaysWhy() {
+		(bool success, string message) = await Engine.Add([], "440").ConfigureAwait(false);
+
+		Assert.IsFalse(success);
+		Assert.AreEqual("There are no bots.", message);
 	}
 
 	[TestMethod]
