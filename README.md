@@ -44,7 +44,7 @@ whose version you already have.
 
 | Your ASF | Zip | Built from |
 | :--- | :--- | :--- |
-| 7.0.0.12 | `ASFFreebiesPlugin-7.x.x.x-ASF-7.0.0.12.zip` | `master` |
+| 7.0.1.10 | `ASFFreebiesPlugin-7.x.x.x-ASF-7.0.1.10.zip` (7.0.0.12 up to 7.1.0.7) | `master` |
 | 6.3.11.7 | `ASFFreebiesPlugin-6.x.x.x-ASF-6.3.11.7.zip` | `asf-v6` (fixes only) |
 
 Both are in the [latest release](https://github.com/hemiipatu/ASF-Freebies/releases/latest).
