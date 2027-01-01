@@ -79,3 +79,7 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Python bytecode, which scripts leave behind in any project
+__pycache__/
+*.py[cod]
