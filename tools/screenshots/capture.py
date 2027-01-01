@@ -107,10 +107,9 @@ def docs(browser):
     terminal = page.locator(".terminal__input:not(.terminal__input--autocomplete)")
     terminal.wait_for()
     settle(page, 800)
-    for command in ("freelist Alpha",):
-        terminal.type(command)
-        terminal.press("Enter")
-        page.wait_for_timeout(300)
+    terminal.type("freelist Alpha")
+    terminal.press("Enter")
+    page.wait_for_timeout(300)
     terminal.type("freeclaim Alpha ")
     page.locator(".freebies-matches__item").first.wait_for()
     page.wait_for_timeout(300)

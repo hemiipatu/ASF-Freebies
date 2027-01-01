@@ -116,7 +116,7 @@ def overview():
         "Bots": [{"Bot": b["name"], "State": state_of(o, b["name"])[0], "Reason": state_of(o, b["name"])[1], "RetryAt": 0} for b in BOTS],
     } for o in OFFERS]
     keys = [
-        {"Title": "Pixel Lighthouse (Steam) Key Giveaway", "Worth": "£6.99", "Url": "https://www.gamerpower.com/", "Art": art(4100090), "Ends": "2027-01-04"},
+        {"Title": "Pixel Lighthouse (Steam) Key Giveaway", "Worth": "£6.99", "Url": "https://www.gamerpower.com/", "Art": art(4100090), "Ends": time.strftime("%Y-%m-%d", time.localtime(NOW + 3 * DAY))},
         {"Title": "Granite Gardens (Steam) Key Giveaway", "Worth": "", "Url": "https://www.gamerpower.com/", "Art": art(4100050), "Ends": ""},
     ] if SOURCES["Keys"] else []
     return {

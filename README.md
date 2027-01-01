@@ -338,4 +338,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for commit message conventions.
 
 ---
 
-**Last Updated:** December 2026
+**Last Updated:** January 2027
