@@ -79,7 +79,7 @@ internal sealed partial class FreebiesPlugin {
 
 	/// <summary>
 	///     ASF moves everything in the plugin folder to "_old" before copying the new files in, and deletes "_old" at the next
-	///     start. Rules and history live in the plugin folder, so copy them back before ASF restarts.
+	///     start. Rules, history and copies of collections live in the plugin folder, so copy them back before ASF restarts.
 	/// </summary>
 	public Task OnPluginUpdateFinished() {
 		string oldData = Path.Join(PluginDirectory, UpdateBackupDirectory, Storage.FolderName);
@@ -88,21 +88,10 @@ internal sealed partial class FreebiesPlugin {
 			return Task.CompletedTask;
 		}
 
-		string data = Path.Join(PluginDirectory, Storage.FolderName);
-
 		try {
-			Directory.CreateDirectory(data);
-
-			foreach (string file in Directory.GetFiles(oldData, "*")) {
-				string target = Path.Join(data, Path.GetFileName(file));
-
-				// A file already there was written after the move, so it's the newer one
-				if (!File.Exists(target)) {
-					File.Copy(file, target);
-				}
-			}
+			Storage.CopyMissing(oldData, Path.Join(PluginDirectory, Storage.FolderName));
 		} catch (Exception e) when (Storage.IsFileError(e)) {
-			ASF.ArchiLogger.LogGenericWarning($"{Name}: couldn't restore rules and history from {oldData}: {e.Message}");
+			ASF.ArchiLogger.LogGenericWarning($"{Name}: couldn't restore everything from {oldData}: {e.Message}");
 		}
 
 		return Task.CompletedTask;
