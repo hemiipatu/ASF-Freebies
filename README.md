@@ -6,7 +6,7 @@
 ![GitHub closed issues](https://img.shields.io/github/issues-closed/hemiipatu/ASF-Freebies?style=for-the-badge)
 [![License: GPL v3](https://img.shields.io/badge/license-gplv3-blue.svg?style=for-the-badge)](https://www.gnu.org/licenses/gpl-3.0)
 [![Maintenance](https://img.shields.io/badge/maintained%3f-yes-green.svg?style=for-the-badge)](https://github.com/hemiipatu/ASF-Freebies/graphs/commit-activity)
-![ASF 7.0.0.12](https://img.shields.io/badge/asf-7.0.0.12-367fa9.svg?style=for-the-badge)
+![ASF 7.0.1.10](https://img.shields.io/badge/asf-7.0.1.10-367fa9.svg?style=for-the-badge)
 ![GitHub contributors](https://img.shields.io/github/contributors/hemiipatu/ASF-Freebies?style=for-the-badge)
 ![GitHub commit activity](https://img.shields.io/github/commit-activity/m/hemiipatu/ASF-Freebies?style=for-the-badge)
 [![CI](https://img.shields.io/github/actions/workflow/status/hemiipatu/ASF-Freebies/ci.yml?branch=master&label=ci&style=for-the-badge)](https://github.com/hemiipatu/ASF-Freebies/actions/workflows/ci.yml)
@@ -44,14 +44,14 @@ whose version you already have.
 
 | Your ASF | Zip | Built from |
 | :--- | :--- | :--- |
-| 7.0.0.12 | `ASFFreebiesPlugin-7.x.x.x-ASF-7.0.0.12.zip` | `master` |
+| 7.0.1.10 | `ASFFreebiesPlugin-7.x.x.x-ASF-7.0.1.10.zip` (7.0.0.12 up to 7.1.0.7) | `master` |
 | 6.3.11.7 | `ASFFreebiesPlugin-6.x.x.x-ASF-6.3.11.7.zip` | `asf-v6` (fixes only) |
 
 Both are in the [latest release](https://github.com/hemiipatu/ASF-Freebies/releases/latest).
 
 ### ArchiSteamFarm
 
-- **ASF 7.0.0.12**, the Windows build (`ASF-win-x64`) or the generic build. The plugin is built for this exact version (for ASF 6.3.11.7, use 6.x: see [Which version do I need?](#which-version-do-i-need))
+- **ASF 7.0.1.10**, the Windows build (`ASF-win-x64`) or the generic build. The plugin is built for this exact version (for ASF 6.3.11.7, use 6.x: see [Which version do I need?](#which-version-do-i-need))
 - **ASF's IPC enabled** (the default, on port 1242) for the web page
 - **Bots logged in to Steam** to claim with. Steam treats an account that never spent money as limited, and may refuse it some offers
 - **Internet access** to Steam, and to GitHub for the community list
@@ -61,11 +61,11 @@ Both are in the [latest release](https://github.com/hemiipatu/ASF-Freebies/relea
 
 For detailed platform-specific installation steps, see the [Installation Guide](docs/INSTALLATION_GUIDE.md).
 
-1. **Download** the zip for your ASF version (`ASFFreebiesPlugin-<version>-ASF-7.0.0.12.zip` for ASF 7) from the
+1. **Download** the zip for your ASF version (`ASFFreebiesPlugin-<version>-ASF-7.0.1.10.zip` for ASF 7) from the
    [latest release](https://github.com/hemiipatu/ASF-Freebies/releases/latest), or [build it](#%EF%B8%8F-building).
 2. **Stop ASF.**
 3. **Extract the zip into `plugins\ASFFreebiesPlugin\`** in ASF's folder.
-4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.7 loaded`.
+4. **Start ASF.** The log shows `FreebiesPlugin 7.1.0.8 loaded`.
 5. **Open ASF's web interface** (`http://localhost:1242/`), press **Ctrl+F5** once, and choose **Freebies** in the side menu.
 
 > ⚠️ Claiming starts by itself about half a minute after ASF does, for giveaways of paid games and DLC. To look around
@@ -272,7 +272,7 @@ tools/package.sh
 
 This writes `dist/ASFFreebiesPlugin/`, ready to copy into ASF's `plugins` folder, and the release zip beside it. It also
 checks the plugin against ASF's released build, which leaves out parts of .NET that a plugin could otherwise use by mistake.
-The ASF submodule is pinned to the `7.0.0.12` tag; the `asf-v6` branch pins `6.3.11.7`.
+The ASF submodule is pinned to the `7.0.1.10` tag; the `asf-v6` branch pins `6.3.11.7`.
 
 ### Screenshots
 
